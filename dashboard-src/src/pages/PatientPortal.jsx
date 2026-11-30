@@ -317,44 +317,71 @@ export default function PatientPortal() {
             </div>
 
             {/* RECEIPT VIEW MODAL */}
-            {selectedReceipt && (
+            {selectedReceipt && (() => {
+                const subTotal = (selectedReceipt.fee_amount || 0) * (selectedReceipt.sessions_count || 1);
+                const cgst = subTotal * 0.09;
+                const sgst = subTotal * 0.09;
+                const grandTotal = subTotal + cgst + sgst;
+                const fmt = (v) => Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                return (
                 <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100, padding: '20px' }}>
-                    <div style={{ backgroundColor: '#fff', borderRadius: '16px', maxWidth: '420px', width: '100%', padding: '30px', border: '1px solid var(--gray-light)', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', position: 'relative' }} id="printable-receipt">
-                        <button style={{ position: 'absolute', top: '15px', right: '15px', border: 'none', background: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--gray)' }} onClick={() => setSelectedReceipt(null)}>✕</button>
+                    <div style={{ backgroundColor: '#fff', borderRadius: '16px', maxWidth: '460px', width: '100%', padding: '28px', border: '1px solid var(--gray-light)', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', position: 'relative' }} id="printable-receipt">
+                        <button className="no-print" style={{ position: 'absolute', top: '15px', right: '15px', border: 'none', background: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--gray)' }} onClick={() => setSelectedReceipt(null)}>✕</button>
                         
-                        <div style={{ textAlign: 'center', marginBottom: '25px' }}>
-                            <img src="/dashboard/images/logo_icon.png" alt="Physiyoga Logo" style={{ height: '40px', marginBottom: '10px' }} />
-                            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', fontWeight: 800, color: 'var(--secondary)' }}>PHYSIYOGA RECEIPT</h3>
-                            <p style={{ fontSize: '11px', color: 'var(--gray)', marginTop: '4px' }}>Restore. Rebuild. Realign.</p>
+                        <div style={{ textAlign: 'center', marginBottom: '18px' }}>
+                            <img src="/dashboard/images/logo_icon.png" alt="Physiyoga Logo" style={{ height: '42px', marginBottom: '8px' }} />
+                            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', fontWeight: 800, color: 'var(--secondary)' }}>PHYSIYOGA TAX INVOICE</h3>
+                            <p style={{ fontSize: '10.5px', color: 'var(--gray)', marginTop: '4px', lineHeight: 1.45 }}>
+                                No 9, First Floor, Bharath Housing Society, 60 Feet Road,<br />
+                                Thurahalli Rd, Near Gubbalala Lake, Bengaluru, Karnataka 560061<br />
+                                Ph: +91 9606044310 | dr.swetha@physiyoga.in
+                            </p>
+                            <div style={{ display: 'inline-block', marginTop: '6px', fontSize: '11px', fontWeight: 700, color: 'var(--secondary)', background: '#fff7ed', border: '1px solid #fed7aa', padding: '2px 8px', borderRadius: '4px' }}>
+                                GSTIN: 29PXXPS1750Q1ZS
+                            </div>
                         </div>
 
-                        <div style={{ borderTop: '2px dashed var(--gray-light)', borderBottom: '2px dashed var(--gray-light)', padding: '15px 0', margin: '15px 0', fontSize: '13px', color: 'var(--secondary)' }}>
+                        <div style={{ borderTop: '2px dashed var(--gray-light)', borderBottom: '2px dashed var(--gray-light)', padding: '14px 0', margin: '14px 0', fontSize: '13px', color: 'var(--secondary)' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                                <span style={{ color: 'var(--gray)' }}>Receipt No:</span>
-                                <span style={{ fontWeight: 600 }}>#REC-{selectedReceipt.id}</span>
-                            </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                                <span style={{ color: 'var(--gray)' }}>Date:</span>
-                                <span style={{ fontWeight: 600 }}>{selectedReceipt.session_date}</span>
+                                <span style={{ color: 'var(--gray)' }}>Bill No:</span>
+                                <span style={{ fontWeight: 700 }}>PY-{selectedReceipt.id}</span>
                             </div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                                 <span style={{ color: 'var(--gray)' }}>Patient Name:</span>
                                 <span style={{ fontWeight: 600 }}>{selectedReceipt.patient_name}</span>
                             </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                                <span style={{ color: 'var(--gray)' }}>Date:</span>
+                                <span style={{ fontWeight: 600 }}>{selectedReceipt.session_date}</span>
+                            </div>
                             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                                 <span style={{ color: 'var(--gray)' }}>Therapy Session:</span>
-                                <span style={{ fontWeight: 600 }}>{selectedReceipt.therapy_type}</span>
+                                <span style={{ fontWeight: 600 }}>{selectedReceipt.therapy_type} ({selectedReceipt.sessions_count} sessions)</span>
                             </div>
                         </div>
 
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
-                            <div>
-                                <span style={{ fontSize: '11px', color: 'var(--gray)', fontWeight: 600, display: 'block' }}>Fee Amount ({selectedReceipt.sessions_count} sessions)</span>
-                                <span style={{ fontSize: '22px', fontWeight: 800, color: 'var(--secondary)', fontFamily: 'var(--font-heading)' }}>₹{(selectedReceipt.fee_amount * selectedReceipt.sessions_count).toLocaleString()}</span>
+                        <div style={{ fontSize: '12.5px', color: 'var(--secondary)', marginBottom: '18px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <span style={{ color: 'var(--gray)' }}>Taxable Subtotal:</span>
+                                <span style={{ fontWeight: 600 }}>₹{fmt(subTotal)}</span>
                             </div>
-                            <span style={{ fontSize: '11px', fontWeight: 700, padding: '4px 12px', borderRadius: '12px', color: selectedReceipt.status === 'Paid' ? '#10B981' : '#F59E0B', backgroundColor: selectedReceipt.status === 'Paid' ? 'rgba(16,185,129,0.08)' : 'rgba(245,158,11,0.08)' }}>
-                                {selectedReceipt.status}
-                            </span>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <span style={{ color: 'var(--gray)' }}>CGST (9%):</span>
+                                <span style={{ fontWeight: 600 }}>₹{fmt(cgst)}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <span style={{ color: 'var(--gray)' }}>SGST (9%):</span>
+                                <span style={{ fontWeight: 600 }}>₹{fmt(sgst)}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--gray-light)', paddingTop: '8px', marginTop: '4px' }}>
+                                <span style={{ fontWeight: 800, fontSize: '15px' }}>Grand Total (incl. GST):</span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <span style={{ fontSize: '19px', fontWeight: 800, fontFamily: 'var(--font-heading)' }}>₹{fmt(grandTotal)}</span>
+                                    <span style={{ fontSize: '10px', fontWeight: 700, padding: '3px 9px', borderRadius: '12px', color: selectedReceipt.status === 'Paid' ? '#10B981' : '#F59E0B', backgroundColor: selectedReceipt.status === 'Paid' ? 'rgba(16,185,129,0.08)' : 'rgba(245,158,11,0.08)' }}>
+                                        {selectedReceipt.status}
+                                    </span>
+                                </div>
+                            </div>
                         </div>
 
                         <div style={{ display: 'flex', gap: '15px' }} className="no-print">
@@ -363,7 +390,8 @@ export default function PatientPortal() {
                         </div>
                     </div>
                 </div>
-            )}
+                );
+            })()}
         </div>
     );
 }

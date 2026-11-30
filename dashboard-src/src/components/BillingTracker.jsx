@@ -75,6 +75,11 @@ export default function BillingTracker() {
 
     // 5. Receipt details
     const [receiptPatientName, setReceiptPatientName] = useState('');
+    const [receiptBillNo, setReceiptBillNo] = useState('');
+    const [receiptIncludeGst, setReceiptIncludeGst] = useState(true);
+    const [receiptCgstRate, setReceiptCgstRate] = useState(9);
+    const [receiptSgstRate, setReceiptSgstRate] = useState(9);
+    const [receiptGstMode, setReceiptGstMode] = useState('exclusive'); // 'exclusive' | 'inclusive'
 
     // Load data from Supabase
     const loadBillingData = async () => {
@@ -482,6 +487,8 @@ export default function BillingTracker() {
     // Open Printable Receipt Modal
     const openReceipt = (patientName) => {
         setReceiptPatientName(patientName);
+        const todayTag = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        setReceiptBillNo(`PY-${todayTag}-001`);
         setIsReceiptOpen(true);
     };
 
@@ -499,7 +506,32 @@ export default function BillingTracker() {
             receiptTotalPaid += s.fee;
         }
     });
-    const receiptBalance = receiptTotalCost - receiptTotalPaid;
+
+    const cgstPct = receiptIncludeGst ? Math.max(0, parseFloat(receiptCgstRate) || 0) : 0;
+    const sgstPct = receiptIncludeGst ? Math.max(0, parseFloat(receiptSgstRate) || 0) : 0;
+    const totalGstPct = cgstPct + sgstPct;
+
+    const receiptTaxableSubtotal = receiptIncludeGst && receiptGstMode === 'inclusive'
+        ? (totalGstPct > 0 ? receiptTotalCost / (1 + totalGstPct / 100) : receiptTotalCost)
+        : receiptTotalCost;
+    const receiptCgstAmount = receiptIncludeGst ? receiptTaxableSubtotal * (cgstPct / 100) : 0;
+    const receiptSgstAmount = receiptIncludeGst ? receiptTaxableSubtotal * (sgstPct / 100) : 0;
+    const receiptGrandTotal = !receiptIncludeGst
+        ? receiptTotalCost
+        : (receiptGstMode === 'inclusive'
+            ? receiptTotalCost
+            : receiptTaxableSubtotal + receiptCgstAmount + receiptSgstAmount);
+    const receiptPaidWithGst = !receiptIncludeGst
+        ? receiptTotalPaid
+        : (receiptGstMode === 'inclusive'
+            ? receiptTotalPaid
+            : receiptTotalPaid * (1 + totalGstPct / 100));
+    const receiptBalance = Math.max(0, receiptGrandTotal - receiptPaidWithGst);
+
+    const formatINR = (val) => Number(val || 0).toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
 
     // Export Billing sessions logs to CSV
     const exportBillingCSV = () => {
@@ -955,25 +987,126 @@ export default function BillingTracker() {
             {/* Modal: Receipt Invoice / Printing */}
             {isReceiptOpen && receiptPatientName && (
                 <div className="modal active" id="receipt-modal-root">
-                    <div className="modal-content" style={{ maxWidth: '600px', padding: '24px' }}>
+                    <div className="modal-content" style={{ maxWidth: '700px', padding: '24px' }}>
                         <button className="close-modal" onClick={() => setIsReceiptOpen(false)}>&times;</button>
-                        
+
+                        {/* Manual Bill & GST Controls (Hidden when printing) */}
+                        <div className="no-print invoice-controls-bar">
+                            <div className="invoice-ctrl-field" style={{ flex: '1.3', minWidth: '160px' }}>
+                                <label>Bill / Invoice Number (Manual)</label>
+                                <input
+                                    type="text"
+                                    className="search-input"
+                                    style={{ width: '100%', minWidth: 0, padding: '7px 10px', fontSize: '13px' }}
+                                    value={receiptBillNo}
+                                    onChange={e => setReceiptBillNo(e.target.value)}
+                                    placeholder="e.g. PY-2026-001"
+                                />
+                            </div>
+                            <div className="invoice-ctrl-field" style={{ justifyContent: 'center' }}>
+                                <label>CGST / SGST</label>
+                                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, color: 'var(--secondary)', textTransform: 'none', letterSpacing: 0, padding: '6px 10px', background: '#fff', border: '1.5px solid var(--gray-light)', borderRadius: '8px' }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={receiptIncludeGst}
+                                        onChange={e => setReceiptIncludeGst(e.target.checked)}
+                                        style={{ width: '15px', height: '15px', accentColor: 'var(--primary)', cursor: 'pointer' }}
+                                    />
+                                    Include GST
+                                </label>
+                            </div>
+                            {receiptIncludeGst && (
+                                <>
+                                    <div className="invoice-ctrl-field" style={{ width: '78px' }}>
+                                        <label>CGST (%)</label>
+                                        <input
+                                            type="number"
+                                            step="0.5"
+                                            min="0"
+                                            className="search-input"
+                                            style={{ width: '100%', minWidth: 0, padding: '7px 8px', fontSize: '13px' }}
+                                            value={receiptCgstRate}
+                                            onChange={e => setReceiptCgstRate(e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="invoice-ctrl-field" style={{ width: '78px' }}>
+                                        <label>SGST (%)</label>
+                                        <input
+                                            type="number"
+                                            step="0.5"
+                                            min="0"
+                                            className="search-input"
+                                            style={{ width: '100%', minWidth: 0, padding: '7px 8px', fontSize: '13px' }}
+                                            value={receiptSgstRate}
+                                            onChange={e => setReceiptSgstRate(e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="invoice-ctrl-field" style={{ flex: '1.1', minWidth: '145px' }}>
+                                        <label>GST Calculation</label>
+                                        <select
+                                            className="search-input"
+                                            style={{ width: '100%', minWidth: 0, padding: '7px 8px', fontSize: '13px' }}
+                                            value={receiptGstMode}
+                                            onChange={e => setReceiptGstMode(e.target.value)}
+                                        >
+                                            <option value="exclusive">Add GST on Fee</option>
+                                            <option value="inclusive">GST Included in Fee</option>
+                                        </select>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+
                         <div className="invoice-card">
                             <div className="invoice-header">
-                                <div>
-                                    <div className="invoice-logo">Physi<span>yoga</span></div>
-                                    <p style={{ fontSize: '11px', color: 'var(--gray)', marginTop: '2px' }}>Rehabilitation & Yoga Center</p>
+                                <div style={{ maxWidth: '62%' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+                                        <img
+                                            src="/dashboard/images/logo_icon.png"
+                                            alt="Physiyoga Logo"
+                                            style={{ height: '46px', width: 'auto', objectFit: 'contain' }}
+                                        />
+                                        <div>
+                                            <div className="invoice-logo" style={{ lineHeight: 1.1 }}>Physi<span>yoga</span></div>
+                                            <p style={{ fontSize: '10px', color: 'var(--gray)', marginTop: '2px', fontWeight: 600 }}>
+                                                Movement is <span style={{ color: 'var(--primary)' }}>Medicine</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <p style={{ fontSize: '11px', color: '#475569', lineHeight: 1.45, marginTop: '4px' }}>
+                                        No 9, First Floor, Bharath Housing Society,<br />
+                                        60 Feet Road, Thurahalli Rd, Near Gubbalala Lake,<br />
+                                        Bengaluru, Karnataka 560061<br />
+                                        Ph: +91 9606044310 | dr.swetha@physiyoga.in
+                                    </p>
                                 </div>
                                 <div className="invoice-meta">
-                                    <strong>Invoice / Receipt</strong><br />
-                                    Date: {new Date().toLocaleDateString('en-IN')}<br />
-                                    Clinician: Dr. Swetha (PT)
+                                    <strong style={{ fontSize: '14px', color: 'var(--secondary)', letterSpacing: '0.4px' }}>
+                                        {receiptIncludeGst ? 'TAX INVOICE / RECEIPT' : 'INVOICE / RECEIPT'}
+                                    </strong><br />
+                                    {receiptIncludeGst && (
+                                        <>
+                                            <span style={{ display: 'inline-block', marginTop: '4px', fontWeight: 700, color: 'var(--secondary)', background: '#fff7ed', border: '1px solid #fed7aa', padding: '2px 7px', borderRadius: '4px', fontSize: '11px' }}>
+                                                GSTIN: 29PXXPS1750Q1ZS
+                                            </span><br />
+                                        </>
+                                    )}
+                                    <div style={{ marginTop: '6px' }}>
+                                        Date: {new Date().toLocaleDateString('en-IN')}<br />
+                                        Clinician: Dr. Swetha R. M. (PT)
+                                    </div>
                                 </div>
                             </div>
 
                             <div className="invoice-bill-to">
                                 <h4>Patient Invoice Details</h4>
-                                <strong>Name:</strong> {receiptPatientName}<br />
+                                <div style={{ marginBottom: '4px', fontSize: '13.5px' }}>
+                                    <strong>Bill No:</strong>{' '}
+                                    <span style={{ fontWeight: 700, color: 'var(--secondary)' }}>
+                                        {receiptBillNo.trim() || 'N/A'}
+                                    </span>
+                                </div>
+                                <strong>Patient Name:</strong> {receiptPatientName}<br />
                                 <strong>Mobile:</strong> {receiptPatient ? (receiptPatient.phone_number || 'N/A') : 'N/A'}<br />
                                 <strong>Treatment Start:</strong> {receiptPatient ? (receiptPatient.start_date || 'N/A') : 'N/A'}<br />
                                 <strong>Total Course:</strong> {receiptPatient ? (receiptPatient.planned_sessions || 10) : 10} sessions planned
@@ -1003,7 +1136,7 @@ export default function BillingTracker() {
                                                     <td>{r.date}</td>
                                                     <td style={{ fontWeight: 600 }}>{r.type}</td>
                                                     <td style={{ textAlign: 'center' }}>{r.sessions}</td>
-                                                    <td style={{ fontWeight: 600 }}>₹{r.fee.toLocaleString()}</td>
+                                                    <td style={{ fontWeight: 600 }}>₹{formatINR(r.fee)}</td>
                                                     <td style={{ fontWeight: 700, color: r.status === 'Paid' ? '#15803d' : '#b45309' }}>
                                                         {r.status}
                                                     </td>
@@ -1015,23 +1148,44 @@ export default function BillingTracker() {
                             </div>
 
                             <div className="invoice-summary-box">
-                                <table className="invoice-summary-table">
+                                <table className="invoice-summary-table" style={{ width: '310px' }}>
                                     <tbody>
                                         <tr>
                                             <td>Sessions Completed:</td>
                                             <td style={{ textAlign: 'right' }}>{receiptDoneCount}</td>
                                         </tr>
-                                        <tr>
-                                            <td>Total Course Cost:</td>
-                                            <td style={{ textAlign: 'right', fontWeight: 600 }}>₹{receiptTotalCost.toLocaleString()}</td>
-                                        </tr>
+                                        {receiptIncludeGst ? (
+                                            <>
+                                                <tr>
+                                                    <td>Taxable Subtotal:</td>
+                                                    <td style={{ textAlign: 'right', fontWeight: 600 }}>₹{formatINR(receiptTaxableSubtotal)}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>CGST ({cgstPct}%):</td>
+                                                    <td style={{ textAlign: 'right', fontWeight: 600 }}>₹{formatINR(receiptCgstAmount)}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>SGST ({sgstPct}%):</td>
+                                                    <td style={{ textAlign: 'right', fontWeight: 600 }}>₹{formatINR(receiptSgstAmount)}</td>
+                                                </tr>
+                                                <tr className="total-row">
+                                                    <td>Grand Total (incl. GST):</td>
+                                                    <td style={{ textAlign: 'right' }}>₹{formatINR(receiptGrandTotal)}</td>
+                                                </tr>
+                                            </>
+                                        ) : (
+                                            <tr>
+                                                <td>Total Course Cost:</td>
+                                                <td style={{ textAlign: 'right', fontWeight: 600 }}>₹{formatINR(receiptGrandTotal)}</td>
+                                            </tr>
+                                        )}
                                         <tr>
                                             <td>Total Paid Amount:</td>
-                                            <td style={{ textAlign: 'right', color: '#15803d', fontWeight: 700 }}>₹{receiptTotalPaid.toLocaleString()}</td>
+                                            <td style={{ textAlign: 'right', color: '#15803d', fontWeight: 700 }}>₹{formatINR(receiptPaidWithGst)}</td>
                                         </tr>
                                         <tr className="total-row">
                                             <td>Outstanding Due:</td>
-                                            <td style={{ textAlign: 'right', color: '#ef4444' }}>₹{receiptBalance.toLocaleString()}</td>
+                                            <td style={{ textAlign: 'right', color: receiptBalance > 0 ? '#ef4444' : '#15803d' }}>₹{formatINR(receiptBalance)}</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -1039,11 +1193,13 @@ export default function BillingTracker() {
 
                             <div className="invoice-footer">
                                 <p>Thank you for choosing Physiyoga Clinic to partner in your health and mobility journey.</p>
-                                <p style={{ fontSize: '9px', color: 'var(--gray)', marginTop: '4px' }}>Physiyoga.in | dr.swetha@physiyoga.in</p>
+                                <p style={{ fontSize: '9.5px', color: 'var(--gray)', marginTop: '4px' }}>
+                                    www.physiyoga.in | dr.swetha@physiyoga.in{receiptIncludeGst ? ' | GSTIN: 29PXXPS1750Q1ZS' : ''}
+                                </p>
                             </div>
                         </div>
 
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
+                        <div className="no-print" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
                             <button className="btn-action btn-action-outline" onClick={() => setIsReceiptOpen(false)}>Close Window</button>
                             <button className="btn-action btn-action-primary" onClick={() => window.print()}>🖨 Print Invoice / Save PDF</button>
                         </div>

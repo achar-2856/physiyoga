@@ -510,6 +510,31 @@
 }
 
 /* Invoicing & Receipt Box */
+.invoice-controls-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: #f8fafc;
+    border: 1px solid var(--gray-light);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 16px;
+}
+
+.invoice-ctrl-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.invoice-ctrl-field label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--gray);
+    letter-spacing: 0.4px;
+}
+
 .invoice-card {
     border: 1px solid var(--gray-light);
     padding: 24px;
@@ -629,8 +654,13 @@
         background: #fff !important;
         display: block !important;
     }
-    .close-modal, button {
+    .close-modal, button, .no-print, .no-print * {
         display: none !important;
+        visibility: hidden !important;
+    }
+    .invoice-card {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
     }
     .modal-content {
         box-shadow: none !important;

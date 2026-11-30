@@ -1,0 +1,2559 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dr. Swetha R. M. (PT) — DIY Lecturer Resume Builder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Outfit:wght@400;500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap"
+        rel="stylesheet">
+    <link rel="icon" type="image/png" href="images/logo_icon.png">
+    <style>
+        /* ===================== STUDIO UI VARIABLES ===================== */
+        :root {
+            --ui-bg: #eef2f6;
+            --ui-surface: #ffffff;
+            --ui-border: #dce3ec;
+            --ui-text: #1e293b;
+            --ui-muted: #64748b;
+            --ui-accent: #2563eb;
+            --ui-danger: #dc2626;
+            --ui-success: #16a34a;
+
+            /* Resume Theme Defaults (overridden dynamically) */
+            --cv-primary: #1e3a5f;
+            --cv-accent: #c97a2b;
+            --cv-accent-soft: #fdf6ee;
+            --cv-header-bg: #1e3a5f;
+            --cv-header-text: #ffffff;
+            --cv-text: #1f2937;
+            --cv-muted: #4b5563;
+            --cv-border: #d1d5db;
+            --cv-font-heading: 'Merriweather', Georgia, serif;
+            --cv-font-body: 'Source Sans 3', 'Inter', sans-serif;
+            --cv-base-size: 10pt;
+            --cv-line-height: 1.45;
+            --cv-section-gap: 16px;
+            --cv-item-gap: 10px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--ui-bg);
+            color: var(--ui-text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ===================== TOP TOOLBAR ===================== */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--ui-surface);
+            border-bottom: 1px solid var(--ui-border);
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+        }
+
+        .topbar-left,
+        .topbar-center,
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .brand-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--ui-text);
+            padding-right: 10px;
+            border-right: 1px solid var(--ui-border);
+        }
+
+        .brand-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--cv-accent);
+            display: inline-block;
+        }
+
+        .fmt-group {
+            display: inline-flex;
+            align-items: center;
+            background: #f8fafc;
+            border: 1px solid var(--ui-border);
+            border-radius: 8px;
+            padding: 2px;
+            gap: 2px;
+        }
+
+        .fmt-btn {
+            border: none;
+            background: transparent;
+            color: var(--ui-text);
+            padding: 5px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .fmt-btn:hover {
+            background: #e2e8f0;
+        }
+
+        .ui-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid var(--ui-border);
+            background: var(--ui-surface);
+            color: var(--ui-text);
+            padding: 7px 13px;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+
+        .ui-btn:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .ui-btn.active {
+            background: #eff6ff;
+            border-color: #93c5fd;
+            color: #1d4ed8;
+        }
+
+        .ui-btn-primary {
+            background: var(--cv-primary);
+            border-color: var(--cv-primary);
+            color: #ffffff;
+        }
+
+        .ui-btn-primary:hover {
+            filter: brightness(1.1);
+            background: var(--cv-primary);
+            border-color: var(--cv-primary);
+        }
+
+        .save-badge {
+            font-size: 0.76rem;
+            color: var(--ui-success);
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+
+        /* ===================== WORKSPACE LAYOUT ===================== */
+        .studio-layout {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* ===================== SIDEBAR ===================== */
+        .sidebar {
+            width: 300px;
+            flex-shrink: 0;
+            background: var(--ui-surface);
+            border-right: 1px solid var(--ui-border);
+            padding: 16px;
+            overflow-y: auto;
+            max-height: calc(100vh - 57px);
+            position: sticky;
+            top: 57px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        body.preview-mode .sidebar,
+        body.sidebar-hidden .sidebar {
+            display: none;
+        }
+
+        .panel-title {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--ui-muted);
+            margin-bottom: 10px;
+        }
+
+        .panel-block {
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 16px;
+        }
+
+        .panel-block:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .swatch-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .swatch-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+            transition: transform 0.15s;
+        }
+
+        .swatch-btn:hover {
+            transform: scale(1.06);
+        }
+
+        .swatch-btn.active {
+            border-color: #0f172a;
+            box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0f172a;
+        }
+
+        .control-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--ui-text);
+            margin: 10px 0 5px;
+        }
+
+        .control-select {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid var(--ui-border);
+            border-radius: 7px;
+            font-size: 0.83rem;
+            background: #ffffff;
+            color: var(--ui-text);
+            font-family: inherit;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 0.82rem;
+            font-weight: 500;
+        }
+
+        .toggle-row input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--cv-primary);
+            cursor: pointer;
+        }
+
+        .photo-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .photo-actions .ui-btn {
+            flex: 1;
+            justify-content: center;
+            padding: 5px 8px;
+            font-size: 0.76rem;
+        }
+
+        .add-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .add-type-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            padding: 8px 9px;
+            border: 1px solid var(--ui-border);
+            border-radius: 8px;
+            background: #f8fafc;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+
+        .add-type-btn:hover {
+            background: #eff6ff;
+            border-color: #93c5fd;
+        }
+
+        .add-type-btn strong {
+            font-size: 0.78rem;
+            color: var(--ui-text);
+        }
+
+        .add-type-btn span {
+            font-size: 0.69rem;
+            color: var(--ui-muted);
+            line-height: 1.25;
+        }
+
+        .preset-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .preset-chip {
+            border: 1px dashed #cbd5e1;
+            background: #ffffff;
+            color: var(--ui-text);
+            font-size: 0.74rem;
+            font-weight: 500;
+            padding: 5px 9px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+
+        .preset-chip:hover {
+            border-style: solid;
+            border-color: var(--cv-primary);
+            background: #f8fafc;
+            color: var(--cv-primary);
+        }
+
+        .file-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .file-actions .ui-btn {
+            justify-content: center;
+            width: 100%;
+        }
+
+        .btn-danger-outline {
+            color: var(--ui-danger);
+            border-color: #fecaca;
+            background: #fff5f5;
+        }
+
+        .btn-danger-outline:hover {
+            background: #fee2e2;
+            border-color: #fca5a5;
+        }
+
+        .tip-box {
+            background: #f8fafc;
+            border: 1px solid var(--ui-border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 0.75rem;
+            color: var(--ui-muted);
+            line-height: 1.45;
+        }
+
+        .tip-box strong {
+            color: var(--ui-text);
+        }
+
+        /* ===================== CANVAS AREA ===================== */
+        .canvas-wrap {
+            flex: 1;
+            padding: 26px 24px 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: auto;
+        }
+
+        .resume-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            background: #ffffff;
+            box-shadow: 0 12px 35px rgba(15, 23, 42, 0.12);
+            border-radius: 3px;
+            position: relative;
+            font-family: var(--cv-font-body);
+            font-size: var(--cv-base-size);
+            line-height: var(--cv-line-height);
+            color: var(--cv-text);
+        }
+
+        .resume-sheet.show-guides {
+            background-image: linear-gradient(to bottom,
+                    transparent calc(297mm - 1px),
+                    rgba(239, 68, 68, 0.35) calc(297mm - 1px),
+                    rgba(239, 68, 68, 0.35) 297mm);
+            background-size: 100% 297mm;
+        }
+
+        /* Editable affordance */
+        [contenteditable="true"] {
+            outline: none;
+            border-radius: 3px;
+            transition: background 0.12s, box-shadow 0.12s;
+            min-width: 12px;
+        }
+
+        body:not(.preview-mode) [contenteditable="true"]:hover {
+            background: rgba(37, 99, 235, 0.045);
+        }
+
+        body:not(.preview-mode) [contenteditable="true"]:focus {
+            background: rgba(37, 99, 235, 0.07);
+            box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.35);
+        }
+
+        [contenteditable="true"]:empty::before {
+            content: attr(data-placeholder);
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        /* ===================== RESUME HEADER STYLES ===================== */
+        .cv-header {
+            padding: 26px 34px 22px;
+            position: relative;
+        }
+
+        .cv-header-inner {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .cv-header-text {
+            flex: 1;
+        }
+
+        .cv-photo-box {
+            width: 88px;
+            height: 104px;
+            border-radius: 6px;
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 2px solid rgba(255, 255, 255, 0.45);
+            background: #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .cv-photo-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .cv-photo-placeholder {
+            font-size: 0.7rem;
+            text-align: center;
+            color: #475569;
+            padding: 6px;
+            line-height: 1.3;
+        }
+
+        /* Header Variant: Banner */
+        .header-banner .cv-header {
+            background: var(--cv-header-bg);
+            color: var(--cv-header-text);
+        }
+
+        .header-banner .cv-name {
+            color: var(--cv-header-text);
+        }
+
+        .header-banner .cv-subtitle {
+            color: var(--cv-accent);
+            filter: brightness(1.25);
+        }
+
+        .header-banner .cv-contact-item {
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Header Variant: Centered Academic */
+        .header-centered .cv-header {
+            background: #ffffff;
+            color: var(--cv-text);
+            border-bottom: 2.5px solid var(--cv-primary);
+            margin: 0 34px;
+            padding: 26px 0 16px;
+            text-align: center;
+        }
+
+        .header-centered .cv-header-inner {
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .header-centered .cv-photo-box {
+            border-color: var(--cv-primary);
+        }
+
+        .header-centered .cv-contacts {
+            justify-content: center;
+        }
+
+        .header-centered .cv-name {
+            color: var(--cv-primary);
+        }
+
+        .header-centered .cv-subtitle {
+            color: var(--cv-accent);
+        }
+
+        /* Header Variant: Clean Left */
+        .header-left .cv-header {
+            background: #ffffff;
+            color: var(--cv-text);
+            border-bottom: 2px solid var(--cv-primary);
+            margin: 0 34px;
+            padding: 26px 0 16px;
+        }
+
+        .header-left .cv-photo-box {
+            border-color: var(--cv-border);
+        }
+
+        .header-left .cv-name {
+            color: var(--cv-primary);
+        }
+
+        .header-left .cv-subtitle {
+            color: var(--cv-accent);
+        }
+
+        .cv-name {
+            font-family: var(--cv-font-heading);
+            font-size: 1.95em;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            line-height: 1.2;
+            margin-bottom: 4px;
+        }
+
+        .cv-subtitle {
+            font-size: 1.02em;
+            font-weight: 600;
+            margin-bottom: 10px;
+            line-height: 1.35;
+        }
+
+        .cv-contacts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 16px;
+            font-size: 0.87em;
+            align-items: center;
+        }
+
+        .cv-contact-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            position: relative;
+        }
+
+        .cv-contact-icon {
+            opacity: 0.85;
+            font-size: 0.92em;
+        }
+
+        .mini-del-btn {
+            border: none;
+            background: #fee2e2;
+            color: #b91c1c;
+            width: 17px;
+            height: 17px;
+            border-radius: 50%;
+            font-size: 11px;
+            line-height: 1;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        body:not(.preview-mode) .cv-contact-item:hover .mini-del-btn,
+        body:not(.preview-mode) .tag-pill:hover .mini-del-btn,
+        body:not(.preview-mode) .bullet-row:hover .mini-del-btn,
+        body:not(.preview-mode) .kv-row:hover .mini-del-btn {
+            display: inline-flex;
+        }
+
+        .inline-add-btn {
+            border: 1px dashed currentColor;
+            background: transparent;
+            color: inherit;
+            opacity: 0.7;
+            font-size: 0.72rem;
+            padding: 2px 8px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+        }
+
+        .inline-add-btn:hover {
+            opacity: 1;
+        }
+
+        /* ===================== RESUME BODY & SECTIONS ===================== */
+        .cv-body {
+            padding: 20px 34px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: var(--cv-section-gap);
+        }
+
+        .cv-section {
+            position: relative;
+            border-radius: 6px;
+            transition: box-shadow 0.15s;
+        }
+
+        body:not(.preview-mode) .cv-section:hover {
+            box-shadow: 0 0 0 1px #cbd5e1;
+            padding: 6px 8px;
+            margin: -6px -8px;
+        }
+
+        .section-controls {
+            display: none;
+            position: absolute;
+            top: -13px;
+            right: 8px;
+            background: #1e293b;
+            color: #ffffff;
+            border-radius: 6px;
+            padding: 2px 4px;
+            gap: 2px;
+            align-items: center;
+            z-index: 20;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            font-family: 'Inter', sans-serif;
+        }
+
+        body:not(.preview-mode) .cv-section:hover .section-controls {
+            display: inline-flex;
+        }
+
+        .sec-ctrl-btn {
+            border: none;
+            background: transparent;
+            color: #e2e8f0;
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 3px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .sec-ctrl-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+        }
+
+        .sec-ctrl-btn.active {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .sec-ctrl-btn.danger:hover {
+            background: #dc2626;
+        }
+
+        .page-break-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #2563eb;
+            margin-bottom: 8px;
+        }
+
+        .page-break-badge::before,
+        .page-break-badge::after {
+            content: '';
+            flex: 1;
+            border-top: 1.5px dashed #93c5fd;
+        }
+
+        .cv-section.break-before {
+            break-before: page;
+            page-break-before: always;
+        }
+
+        .cv-section-title {
+            font-family: var(--cv-font-heading);
+            font-size: 1.08em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--cv-primary);
+            border-bottom: 1.5px solid var(--cv-primary);
+            padding-bottom: 3px;
+            margin-bottom: 8px;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+
+        /* Paragraph block */
+        .cv-paragraph {
+            text-align: justify;
+            color: var(--cv-text);
+            white-space: pre-wrap;
+        }
+
+        /* Timeline entries */
+        .entries-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--cv-item-gap);
+        }
+
+        .entry-item {
+            position: relative;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .entry-controls {
+            display: none;
+            position: absolute;
+            top: -4px;
+            right: 0;
+            gap: 3px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            padding: 1px 3px;
+            z-index: 10;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body:not(.preview-mode) .entry-item:hover .entry-controls,
+        body:not(.preview-mode) .ref-card:hover .entry-controls {
+            display: inline-flex;
+        }
+
+        .item-ctrl-btn {
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-size: 0.72rem;
+            padding: 2px 5px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .item-ctrl-btn:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .item-ctrl-btn.danger:hover {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .entry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 12px;
+        }
+
+        .entry-title {
+            font-weight: 700;
+            font-size: 1.02em;
+            color: var(--cv-text);
+        }
+
+        .entry-date {
+            font-weight: 600;
+            font-size: 0.88em;
+            color: var(--cv-accent);
+            white-space: nowrap;
+        }
+
+        .entry-subtitle {
+            font-size: 0.94em;
+            font-style: italic;
+            color: var(--cv-muted);
+            margin-top: 1px;
+            margin-bottom: 4px;
+        }
+
+        .entry-desc {
+            font-size: 0.94em;
+            color: var(--cv-text);
+            margin-bottom: 4px;
+        }
+
+        /* Bullet lists */
+        .cv-bullets {
+            list-style: none;
+            padding-left: 2px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .bullet-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .bullet-dot {
+            color: var(--cv-accent);
+            font-weight: 700;
+            line-height: var(--cv-line-height);
+            flex-shrink: 0;
+        }
+
+        .bullet-text {
+            flex: 1;
+            font-size: 0.95em;
+            color: var(--cv-text);
+        }
+
+        /* Tags / Subjects Grid */
+        .tags-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .tag-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--cv-accent-soft);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-left: 3px solid var(--cv-accent);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.89em;
+            font-weight: 500;
+            color: var(--cv-text);
+        }
+
+        /* Table Block */
+        .cv-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .cv-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+
+        .cv-table th,
+        .cv-table td {
+            border: 1px solid var(--cv-border);
+            padding: 6px 9px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .cv-table th {
+            background: var(--cv-accent-soft);
+            color: var(--cv-primary);
+            font-weight: 700;
+        }
+
+        .cv-table tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .table-row-del {
+            width: 24px;
+            text-align: center !important;
+            border: none !important;
+            background: transparent !important;
+            padding: 2px !important;
+        }
+
+        /* Key-Value Grid */
+        .kv-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px 22px;
+        }
+
+        .kv-row {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            font-size: 0.94em;
+            break-inside: avoid;
+        }
+
+        .kv-key {
+            font-weight: 700;
+            color: var(--cv-primary);
+            min-width: 105px;
+        }
+
+        .kv-val {
+            flex: 1;
+            color: var(--cv-text);
+        }
+
+        /* References Grid */
+        .refs-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .ref-card {
+            position: relative;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-left: 3px solid var(--cv-primary);
+            border-radius: 4px;
+            padding: 9px 12px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .ref-name {
+            font-weight: 700;
+            color: var(--cv-primary);
+            font-size: 0.96em;
+        }
+
+        .ref-role {
+            font-size: 0.88em;
+            color: var(--cv-muted);
+            font-style: italic;
+        }
+
+        .ref-contact {
+            font-size: 0.86em;
+            color: var(--cv-text);
+            margin-top: 3px;
+        }
+
+        /* Declaration Block */
+        .declaration-text {
+            font-size: 0.94em;
+            margin-bottom: 22px;
+            text-align: justify;
+        }
+
+        .declaration-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 20px;
+            font-size: 0.92em;
+        }
+
+        .decl-sign {
+            text-align: right;
+        }
+
+        .decl-sign-line {
+            border-top: 1px solid var(--cv-text);
+            padding-top: 4px;
+            min-width: 170px;
+            font-weight: 700;
+            color: var(--cv-primary);
+            margin-top: 24px;
+        }
+
+        /* Add action rows inside sections */
+        .add-btn-row {
+            margin-top: 7px;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .subtle-add-btn {
+            border: 1px dashed #cbd5e1;
+            background: #f8fafc;
+            color: #475569;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.74rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .subtle-add-btn:hover {
+            border-color: var(--cv-primary);
+            color: var(--cv-primary);
+            background: #eff6ff;
+        }
+
+        body.preview-mode .no-preview,
+        body.preview-mode .add-btn-row,
+        body.preview-mode .inline-add-btn,
+        body.preview-mode .section-controls,
+        body.preview-mode .entry-controls,
+        body.preview-mode .mini-del-btn,
+        body.preview-mode .table-row-del,
+        body.preview-mode .page-break-badge {
+            display: none !important;
+        }
+
+        body.preview-mode .entry-desc:empty {
+            display: none;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #0f172a;
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            font-weight: 500;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: all 0.2s;
+            z-index: 999;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ===================== PRINT RULES (A4 PDF) ===================== */
+        @page {
+            size: A4 portrait;
+            margin: 11mm 13mm;
+        }
+
+        @media print {
+            body {
+                background: #ffffff !important;
+                margin: 0;
+                padding: 0;
+            }
+
+            .topbar,
+            .sidebar,
+            .no-print,
+            .add-btn-row,
+            .inline-add-btn,
+            .section-controls,
+            .entry-controls,
+            .mini-del-btn,
+            .table-row-del,
+            .page-break-badge,
+            .toast {
+                display: none !important;
+            }
+
+            .studio-layout,
+            .canvas-wrap {
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+
+            .resume-sheet {
+                width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                background-image: none !important;
+                margin: 0 !important;
+            }
+
+            .header-banner .cv-header {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                border-radius: 4px;
+                padding: 20px 24px 18px;
+            }
+
+            .header-centered .cv-header,
+            .header-left .cv-header {
+                margin: 0;
+                padding: 0 0 12px;
+            }
+
+            .cv-body {
+                padding: 16px 0 0;
+            }
+
+            .tag-pill,
+            .cv-table th,
+            .ref-card {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            [contenteditable="true"] {
+                background: transparent !important;
+                box-shadow: none !important;
+            }
+
+            [contenteditable="true"]:empty::before {
+                content: '' !important;
+            }
+
+            .entry-desc:empty {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- TOP TOOLBAR -->
+    <div class="topbar no-print">
+        <div class="topbar-left">
+            <div class="brand-pill">
+                <span class="brand-dot"></span>
+                <span>DIY Lecturer Resume Builder</span>
+            </div>
+            <button class="ui-btn" id="btnToggleSidebar" title="Show/Hide Left Controls">☰ Controls</button>
+        </div>
+
+        <div class="topbar-center">
+            <div class="fmt-group" title="Select any text on the resume to format">
+                <button class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('bold')"
+                    title="Bold (Ctrl+B)"><b>B</b></button>
+                <button class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('italic')"
+                    title="Italic (Ctrl+I)"><i>I</i></button>
+                <button class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('underline')"
+                    title="Underline (Ctrl+U)"><u>U</u></button>
+                <button class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('removeFormat')"
+                    title="Clear Formatting">Tx</button>
+            </div>
+            <span class="save-badge" id="saveBadge">✓ Auto-saved</span>
+        </div>
+
+        <div class="topbar-right">
+            <button class="ui-btn" id="btnPreview" onclick="togglePreview()">👁 Preview</button>
+            <button class="ui-btn ui-btn-primary" onclick="printResume()">⬇ Download / Print PDF</button>
+        </div>
+    </div>
+
+    <!-- MAIN STUDIO -->
+    <div class="studio-layout">
+        <!-- LEFT SIDEBAR -->
+        <aside class="sidebar no-print">
+
+            <!-- Design & Theme -->
+            <div class="panel-block">
+                <div class="panel-title">1. Style &amp; Layout</div>
+
+                <div class="swatch-row" id="swatchRow"></div>
+
+                <label class="control-label" for="selFont">Typography</label>
+                <select class="control-select" id="selFont">
+                    <option value="academic">Academic Serif (Merriweather + Sans)</option>
+                    <option value="modern">Modern Clean (Outfit + Inter)</option>
+                    <option value="classic">Classic Formal (Georgia + Sans)</option>
+                </select>
+
+                <label class="control-label" for="selHeader">Header Style</label>
+                <select class="control-select" id="selHeader">
+                    <option value="banner">Dark Banner Header</option>
+                    <option value="centered">Classic Centered Academic</option>
+                    <option value="left">Minimal Left-Aligned</option>
+                </select>
+
+                <label class="control-label" for="selDensity">Spacing &amp; Font Size</label>
+                <select class="control-select" id="selDensity">
+                    <option value="compact">Compact (Fits more per page)</option>
+                    <option value="balanced">Balanced (Recommended)</option>
+                    <option value="spacious">Spacious (Airy academic look)</option>
+                </select>
+
+                <label class="toggle-row">
+                    <span>Include Passport Photo</span>
+                    <input type="checkbox" id="chkPhoto">
+                </label>
+
+                <div class="photo-actions" id="photoActions" style="display:none;">
+                    <button class="ui-btn" onclick="document.getElementById('photoInput').click()">Upload Photo</button>
+                    <button class="ui-btn btn-danger-outline" onclick="clearPhoto()">Remove</button>
+                    <input type="file" id="photoInput" accept="image/*" style="display:none;">
+                </div>
+
+                <label class="toggle-row">
+                    <span>Show A4 Page Break Line</span>
+                    <input type="checkbox" id="chkGuides">
+                </label>
+            </div>
+
+            <!-- Add Any Custom Section -->
+            <div class="panel-block">
+                <div class="panel-title">2. Add Any Custom Section</div>
+                <div class="add-grid">
+                    <button class="add-type-btn" onclick="addSection('paragraph')">
+                        <strong>¶ Paragraph</strong>
+                        <span>Objective, Bio, Philosophy</span>
+                    </button>
+                    <button class="add-type-btn" onclick="addSection('timeline')">
+                        <strong>☰ Detailed Entries</strong>
+                        <span>Jobs, Degrees, Roles</span>
+                    </button>
+                    <button class="add-type-btn" onclick="addSection('bullets')">
+                        <strong>• Bullet List</strong>
+                        <span>Papers, Workshops, Awards</span>
+                    </button>
+                    <button class="add-type-btn" onclick="addSection('tags')">
+                        <strong>⊞ Tags / Chips</strong>
+                        <span>Subjects, Skills, Tools</span>
+                    </button>
+                    <button class="add-type-btn" onclick="addSection('table')">
+                        <strong>▦ Custom Table</strong>
+                        <span>Marks, Degrees, Schedule</span>
+                    </button>
+                    <button class="add-type-btn" onclick="addSection('kv')">
+                        <strong>≡ Key-Value Grid</strong>
+                        <span>Personal Info, Languages</span>
+                    </button>
+                    <button class="add-type-btn" onclick="addSection('references')">
+                        <strong>★ References</strong>
+                        <span>Academic Referees</span>
+                    </button>
+                    <button class="add-type-btn" onclick="addSection('declaration')">
+                        <strong>✍ Declaration</strong>
+                        <span>Date, Place &amp; Signature</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Lecturer Section Presets -->
+            <div class="panel-block">
+                <div class="panel-title">3. Quick Lecturer Presets</div>
+                <div class="preset-chips">
+                    <button class="preset-chip" onclick="addPreset('teaching')">+ Teaching Experience</button>
+                    <button class="preset-chip" onclick="addPreset('publications')">+ Publications</button>
+                    <button class="preset-chip" onclick="addPreset('conferences')">+ Conferences &amp; CMEs</button>
+                    <button class="preset-chip" onclick="addPreset('eduTable')">+ Academic Marks Table</button>
+                    <button class="preset-chip" onclick="addPreset('philosophy')">+ Teaching Philosophy</button>
+                    <button class="preset-chip" onclick="addPreset('memberships')">+ Registrations &amp; Memberships</button>
+                    <button class="preset-chip" onclick="addPreset('awards')">+ Awards &amp; Achievements</button>
+                    <button class="preset-chip" onclick="addPreset('personal')">+ Personal Details</button>
+                </div>
+            </div>
+
+            <!-- Save / Load / Reset -->
+            <div class="panel-block">
+                <div class="panel-title">4. Save &amp; Manage Drafts</div>
+                <div class="file-actions">
+                    <button class="ui-btn" onclick="exportDraft()">💾 Save Draft File (.json)</button>
+                    <button class="ui-btn" onclick="document.getElementById('importInput').click()">📂 Load Draft File (.json)</button>
+                    <input type="file" id="importInput" accept=".json" style="display:none;">
+                    <button class="ui-btn" onclick="resetToStarter()">↺ Reset to Swetha's Starter</button>
+                    <button class="ui-btn btn-danger-outline" onclick="startBlank()">📄 Start Blank Canvas</button>
+                </div>
+            </div>
+
+            <div class="tip-box">
+                <strong>Quick Tips:</strong><br>
+                • Click <b>any text</b> on the page to edit it directly.<br>
+                • Hover over any section to <b>Move ↑/↓</b>, <b>Duplicate</b>, add a <b>Page Break</b>, or <b>Delete</b>.<br>
+                • In Print dialog, choose <b>Save as PDF</b> and enable <b>Background graphics</b>.
+            </div>
+        </aside>
+
+        <!-- MAIN RESUME CANVAS -->
+        <main class="canvas-wrap">
+            <div id="resumeSheet" class="resume-sheet header-banner show-guides"></div>
+        </main>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const STORAGE_KEY = 'swetha_diy_lecturer_resume_v1';
+
+        const THEMES = [
+            {
+                id: 'academic-navy',
+                name: 'Academic Navy',
+                primary: '#1e3a5f',
+                accent: '#c97a2b',
+                accentSoft: '#fdf6ee',
+                headerBg: '#1e3a5f',
+                headerText: '#ffffff'
+            },
+            {
+                id: 'physiyoga',
+                name: 'Physiyoga Charcoal & Amber',
+                primary: '#272a31',
+                accent: '#e68600',
+                accentSoft: '#fff7eb',
+                headerBg: '#272a31',
+                headerText: '#ffffff'
+            },
+            {
+                id: 'burgundy',
+                name: 'Classic Burgundy',
+                primary: '#6b1d2f',
+                accent: '#a65c2e',
+                accentSoft: '#fbf5f6',
+                headerBg: '#5a1827',
+                headerText: '#ffffff'
+            },
+            {
+                id: 'emerald',
+                name: 'Clinical Teal',
+                primary: '#0f5257',
+                accent: '#2c7a7b',
+                accentSoft: '#f0fafa',
+                headerBg: '#0f5257',
+                headerText: '#ffffff'
+            },
+            {
+                id: 'monochrome',
+                name: 'Formal Monochrome',
+                primary: '#111827',
+                accent: '#374151',
+                accentSoft: '#f3f4f6',
+                headerBg: '#1f2937',
+                headerText: '#ffffff'
+            }
+        ];
+
+        const FONTS = {
+            academic: { heading: "'Merriweather', Georgia, serif", body: "'Source Sans 3', 'Inter', sans-serif" },
+            modern: { heading: "'Outfit', sans-serif", body: "'Inter', sans-serif" },
+            classic: { heading: "Georgia, 'Times New Roman', serif", body: "'Inter', Arial, sans-serif" }
+        };
+
+        const DENSITIES = {
+            compact: { size: '9.2pt', lh: '1.35', secGap: '11px', itemGap: '7px' },
+            balanced: { size: '10pt', lh: '1.44', secGap: '16px', itemGap: '10px' },
+            spacious: { size: '10.6pt', lh: '1.55', secGap: '20px', itemGap: '13px' }
+        };
+
+        function uid() {
+            return 'id_' + Math.random().toString(36).slice(2, 10);
+        }
+
+        function getStarterData() {
+            return {
+                settings: {
+                    theme: 'academic-navy',
+                    font: 'academic',
+                    headerStyle: 'banner',
+                    density: 'balanced',
+                    showPhoto: false,
+                    photoDataUrl: '',
+                    showGuides: true
+                },
+                header: {
+                    name: 'Dr. Swetha R. M. (PT)',
+                    subtitle: 'MPT (Musculoskeletal Sciences) | Applying for Lecturer / Assistant Professor in Physiotherapy',
+                    contacts: [
+                        { id: uid(), icon: '📞', text: '+91 9901377434' },
+                        { id: uid(), icon: '✉', text: 'swethaathreyarm@gmail.com' },
+                        { id: uid(), icon: '🌐', text: 'www.physiyoga.in' },
+                        { id: uid(), icon: '📍', text: 'Bengaluru, Karnataka, India' }
+                    ]
+                },
+                sections: [
+                    {
+                        id: uid(),
+                        type: 'paragraph',
+                        title: 'Career Objective & Academic Profile',
+                        breakBefore: false,
+                        content: 'Dedicated Musculoskeletal Physiotherapist (MPT, RV College of Physiotherapy) and founder of Physiyoga Functional Wellness seeking a <b>Lecturer / Assistant Professor</b> position in Physiotherapy. Passionate about delivering evidence-based classroom instruction, guiding clinical reasoning in undergraduate and postgraduate students, and contributing to applied rehabilitation research.'
+                    },
+                    {
+                        id: uid(),
+                        type: 'timeline',
+                        title: 'Academic Qualifications',
+                        breakBefore: false,
+                        items: [
+                            {
+                                id: uid(),
+                                title: 'Master of Physiotherapy (MPT) — Musculoskeletal Sciences',
+                                subtitle: 'RV College of Physiotherapy, Bengaluru (Affiliated to RGUHS)',
+                                date: '2025',
+                                desc: 'Dissertation / Specialization focus: Evidence-based musculoskeletal assessment and rehabilitation.',
+                                bullets: []
+                            },
+                            {
+                                id: uid(),
+                                title: 'Bachelor of Physiotherapy (BPT)',
+                                subtitle: 'RV College of Physiotherapy, Jayanagara, Bengaluru',
+                                date: '2022',
+                                desc: 'Completed clinical internship across orthopaedics, neurology, ICU, and cardiopulmonary departments.',
+                                bullets: []
+                            }
+                        ]
+                    },
+                    {
+                        id: uid(),
+                        type: 'tags',
+                        title: 'Subjects Competent to Teach',
+                        breakBefore: false,
+                        tags: [
+                            'Musculoskeletal Physiotherapy',
+                            'Biomechanics & Kinesiology',
+                            'Exercise Therapy',
+                            'Orthopaedic Rehabilitation',
+                            'Clinical Assessment & Movement Diagnosis',
+                            'Pain Science & Management',
+                            'ICU & Cardiopulmonary Physiotherapy',
+                            'Therapeutic Yoga & Functional Movement'
+                        ]
+                    },
+                    {
+                        id: uid(),
+                        type: 'timeline',
+                        title: 'Clinical & Professional Experience',
+                        breakBefore: false,
+                        items: [
+                            {
+                                id: uid(),
+                                title: 'Founder & Lead Physiotherapist',
+                                subtitle: 'Physiyoga Functional Wellness, Bengaluru',
+                                date: '2022 – Present',
+                                desc: '',
+                                bullets: [
+                                    'Deliver evidence-based musculoskeletal rehabilitation integrating biomechanical assessment, graded loading, and movement re-education.',
+                                    'Design individualized patient education modules emphasizing pain neuroscience, adherence, and recurrence prevention.',
+                                    'Provide acute on-call physiotherapy support for post-operative, neurological, and geriatric care.'
+                                ]
+                            },
+                            {
+                                id: uid(),
+                                title: 'Clinical Physiotherapist (Consultant)',
+                                subtitle: 'Under Dr. Shivarajaiah (Orthopaedic Surgeon), Bengaluru',
+                                date: 'Consultant',
+                                desc: '',
+                                bullets: [
+                                    'Led post-operative rehabilitation for joint replacements, complex fractures, and soft-tissue injuries.',
+                                    'Coordinated with surgical and nursing teams on ward mobilization and safe hospital discharge protocols.'
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        id: uid(),
+                        type: 'bullets',
+                        title: 'Academic Research & Dissertations',
+                        breakBefore: false,
+                        items: [
+                            '<b>Prevalence of Neck Pain and Disability:</b> A study in Elite Power Lifters.',
+                            '<b>Ankle-Foot Rehabilitation:</b> Effectiveness on Lower Limb Performance in Hip Osteoarthritis.'
+                        ]
+                    },
+                    {
+                        id: uid(),
+                        type: 'bullets',
+                        title: 'Certifications, Workshops & Professional Training',
+                        breakBefore: false,
+                        items: [
+                            'Certified Dry Needling Therapist',
+                            'Certified Kinesiology Taping Therapist',
+                            'London Shoulder Clinic Practitioner',
+                            'Certified Yoga Instructor — S-VYASA',
+                            'Basic Life Support (BLS) — Level 1',
+                            'Plyometric Training Basics — RVPG'
+                        ]
+                    },
+                    {
+                        id: uid(),
+                        type: 'kv',
+                        title: 'Languages & Professional Details',
+                        breakBefore: false,
+                        rows: [
+                            { id: uid(), key: 'Proficient In', value: 'English, Kannada, Telugu' },
+                            { id: uid(), key: 'Intermediate', value: 'Hindi, Tamil' },
+                            { id: uid(), key: 'Registration No.', value: '[Add IAP / State Council Reg. No. if applicable]' },
+                            { id: uid(), key: 'Availability', value: 'Immediate / Negotiable' }
+                        ]
+                    },
+                    {
+                        id: uid(),
+                        type: 'references',
+                        title: 'Academic & Clinical References',
+                        breakBefore: false,
+                        items: [
+                            {
+                                id: uid(),
+                                name: '[Referee Name — Click to edit or delete]',
+                                role: 'Professor / Principal, RV College of Physiotherapy',
+                                contact: 'Phone / Email (or Available on Request)'
+                            },
+                            {
+                                id: uid(),
+                                name: 'Dr. Shivarajaiah',
+                                role: 'Orthopaedic Surgeon (Clinical Reference)',
+                                contact: 'Contact details available upon request'
+                            }
+                        ]
+                    },
+                    {
+                        id: uid(),
+                        type: 'declaration',
+                        title: 'Declaration',
+                        breakBefore: false,
+                        text: 'I hereby declare that the information furnished above is true and accurate to the best of my knowledge and belief.',
+                        place: 'Place: Bengaluru',
+                        date: 'Date: ____________',
+                        signature: 'Dr. Swetha R. M. (PT)'
+                    }
+                ]
+            };
+        }
+
+        function getBlankData() {
+            return {
+                settings: {
+                    theme: 'academic-navy',
+                    font: 'academic',
+                    headerStyle: 'centered',
+                    density: 'balanced',
+                    showPhoto: false,
+                    photoDataUrl: '',
+                    showGuides: true
+                },
+                header: {
+                    name: 'Dr. Swetha R. M. (PT)',
+                    subtitle: 'Your Academic Designation / Role Applying For',
+                    contacts: [
+                        { id: uid(), icon: '📞', text: '+91 9901377434' },
+                        { id: uid(), icon: '✉', text: 'swethaathreyarm@gmail.com' },
+                        { id: uid(), icon: '📍', text: 'Bengaluru, India' }
+                    ]
+                },
+                sections: [
+                    {
+                        id: uid(),
+                        type: 'paragraph',
+                        title: 'Profile Summary',
+                        breakBefore: false,
+                        content: 'Click here to start writing your custom summary, or use the left sidebar to add any sections you like.'
+                    }
+                ]
+            };
+        }
+
+        let state = loadState();
+        let saveTimer = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.header && Array.isArray(parsed.sections)) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('Could not load saved resume:', e);
+            }
+            return getStarterData();
+        }
+
+        function scheduleSave() {
+            const badge = document.getElementById('saveBadge');
+            if (badge) badge.textContent = 'Saving…';
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                    if (badge) badge.textContent = '✓ Auto-saved';
+                } catch (e) {
+                    if (badge) badge.textContent = '⚠ Storage full (Export JSON)';
+                }
+            }, 300);
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(t._timer);
+            t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        function applySettings() {
+            const s = state.settings;
+            const theme = THEMES.find(t => t.id === s.theme) || THEMES[0];
+            const font = FONTS[s.font] || FONTS.academic;
+            const density = DENSITIES[s.density] || DENSITIES.balanced;
+            const root = document.documentElement.style;
+
+            root.setProperty('--cv-primary', theme.primary);
+            root.setProperty('--cv-accent', theme.accent);
+            root.setProperty('--cv-accent-soft', theme.accentSoft);
+            root.setProperty('--cv-header-bg', theme.headerBg);
+            root.setProperty('--cv-header-text', theme.headerText);
+            root.setProperty('--cv-font-heading', font.heading);
+            root.setProperty('--cv-font-body', font.body);
+            root.setProperty('--cv-base-size', density.size);
+            root.setProperty('--cv-line-height', density.lh);
+            root.setProperty('--cv-section-gap', density.secGap);
+            root.setProperty('--cv-item-gap', density.itemGap);
+
+            const sheet = document.getElementById('resumeSheet');
+            sheet.classList.remove('header-banner', 'header-centered', 'header-left');
+            sheet.classList.add('header-' + (s.headerStyle || 'banner'));
+            sheet.classList.toggle('show-guides', !!s.showGuides);
+
+            // Sync sidebar controls
+            document.getElementById('selFont').value = s.font || 'academic';
+            document.getElementById('selHeader').value = s.headerStyle || 'banner';
+            document.getElementById('selDensity').value = s.density || 'balanced';
+            document.getElementById('chkPhoto').checked = !!s.showPhoto;
+            document.getElementById('chkGuides').checked = !!s.showGuides;
+            document.getElementById('photoActions').style.display = s.showPhoto ? 'flex' : 'none';
+
+            document.querySelectorAll('.swatch-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.theme === theme.id);
+            });
+        }
+
+        function initSidebarControls() {
+            const swatchRow = document.getElementById('swatchRow');
+            swatchRow.innerHTML = '';
+            THEMES.forEach(t => {
+                const btn = document.createElement('button');
+                btn.className = 'swatch-btn';
+                btn.dataset.theme = t.id;
+                btn.title = t.name;
+                btn.style.background = `linear-gradient(135deg, ${t.primary} 55%, ${t.accent} 55%)`;
+                btn.onclick = () => {
+                    state.settings.theme = t.id;
+                    applySettings();
+                    scheduleSave();
+                };
+                swatchRow.appendChild(btn);
+            });
+
+            document.getElementById('selFont').onchange = e => {
+                state.settings.font = e.target.value;
+                applySettings();
+                scheduleSave();
+            };
+            document.getElementById('selHeader').onchange = e => {
+                state.settings.headerStyle = e.target.value;
+                applySettings();
+                scheduleSave();
+            };
+            document.getElementById('selDensity').onchange = e => {
+                state.settings.density = e.target.value;
+                applySettings();
+                scheduleSave();
+            };
+            document.getElementById('chkPhoto').onchange = e => {
+                state.settings.showPhoto = e.target.checked;
+                applySettings();
+                renderResume();
+                scheduleSave();
+            };
+            document.getElementById('chkGuides').onchange = e => {
+                state.settings.showGuides = e.target.checked;
+                applySettings();
+                scheduleSave();
+            };
+            document.getElementById('btnToggleSidebar').onclick = () => {
+                document.body.classList.toggle('sidebar-hidden');
+            };
+            document.getElementById('photoInput').onchange = handlePhotoUpload;
+            document.getElementById('importInput').onchange = handleImportDraft;
+        }
+
+        function handlePhotoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 360;
+                    let w = img.width, h = img.height;
+                    if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+                    else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    state.settings.photoDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    state.settings.showPhoto = true;
+                    applySettings();
+                    renderResume();
+                    scheduleSave();
+                    showToast('Photo updated!');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+
+        function clearPhoto() {
+            state.settings.photoDataUrl = '';
+            renderResume();
+            scheduleSave();
+            showToast('Photo removed');
+        }
+
+        /* ===================== EDITABLE ELEMENT HELPER ===================== */
+        function makeEditable(tag, html, placeholder, onUpdate, className = '', singleLine = false) {
+            const el = document.createElement(tag);
+            if (className) el.className = className;
+            el.contentEditable = 'true';
+            el.dataset.placeholder = placeholder;
+            el.innerHTML = html || '';
+            el.addEventListener('input', () => {
+                onUpdate(el.innerHTML);
+                scheduleSave();
+            });
+            if (singleLine) {
+                el.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        el.blur();
+                    }
+                });
+            }
+            return el;
+        }
+
+        /* ===================== RENDER RESUME ===================== */
+        function renderResume() {
+            const sheet = document.getElementById('resumeSheet');
+            sheet.innerHTML = '';
+
+            // --- HEADER ---
+            const headerEl = document.createElement('header');
+            headerEl.className = 'cv-header';
+
+            const inner = document.createElement('div');
+            inner.className = 'cv-header-inner';
+
+            if (state.settings.showPhoto) {
+                const photoBox = document.createElement('div');
+                photoBox.className = 'cv-photo-box';
+                photoBox.title = 'Click to upload passport photo';
+                photoBox.onclick = () => {
+                    if (!document.body.classList.contains('preview-mode')) {
+                        document.getElementById('photoInput').click();
+                    }
+                };
+                if (state.settings.photoDataUrl) {
+                    const img = document.createElement('img');
+                    img.src = state.settings.photoDataUrl;
+                    img.alt = 'Profile Photo';
+                    photoBox.appendChild(img);
+                } else {
+                    photoBox.innerHTML = '<div class="cv-photo-placeholder">Click to<br>Upload Photo</div>';
+                }
+                inner.appendChild(photoBox);
+            }
+
+            const textCol = document.createElement('div');
+            textCol.className = 'cv-header-text';
+
+            textCol.appendChild(makeEditable('div', state.header.name, 'Full Name', v => state.header.name = v, 'cv-name', true));
+            textCol.appendChild(makeEditable('div', state.header.subtitle, 'Designation / Post Applying For', v => state.header.subtitle = v, 'cv-subtitle', true));
+
+            const contactsWrap = document.createElement('div');
+            contactsWrap.className = 'cv-contacts';
+
+            state.header.contacts.forEach((c, idx) => {
+                const item = document.createElement('div');
+                item.className = 'cv-contact-item';
+
+                const iconEl = makeEditable('span', c.icon, '•', v => c.icon = v, 'cv-contact-icon', true);
+                const valEl = makeEditable('span', c.text, 'Contact detail', v => c.text = v, '', true);
+
+                const del = document.createElement('button');
+                del.className = 'mini-del-btn no-print';
+                del.textContent = '×';
+                del.title = 'Remove contact item';
+                del.onclick = () => {
+                    state.header.contacts.splice(idx, 1);
+                    renderResume();
+                    scheduleSave();
+                };
+
+                item.append(iconEl, valEl, del);
+                contactsWrap.appendChild(item);
+            });
+
+            const addContactBtn = document.createElement('button');
+            addContactBtn.className = 'inline-add-btn no-print';
+            addContactBtn.textContent = '+ Add Contact';
+            addContactBtn.onclick = () => {
+                state.header.contacts.push({ id: uid(), icon: '🔗', text: 'New detail (LinkedIn / ORCID / Reg No)' });
+                renderResume();
+                scheduleSave();
+            };
+            contactsWrap.appendChild(addContactBtn);
+
+            textCol.appendChild(contactsWrap);
+            inner.appendChild(textCol);
+            headerEl.appendChild(inner);
+            sheet.appendChild(headerEl);
+
+            // --- BODY SECTIONS ---
+            const bodyEl = document.createElement('div');
+            bodyEl.className = 'cv-body';
+
+            state.sections.forEach((sec, sIdx) => {
+                const secEl = document.createElement('section');
+                secEl.className = 'cv-section' + (sec.breakBefore ? ' break-before' : '');
+
+                if (sec.breakBefore) {
+                    const brBadge = document.createElement('div');
+                    brBadge.className = 'page-break-badge no-print';
+                    brBadge.textContent = 'Starts on New Page When Printed';
+                    secEl.appendChild(brBadge);
+                }
+
+                // Section floating controls
+                const ctrls = document.createElement('div');
+                ctrls.className = 'section-controls no-print';
+
+                const btnUp = makeCtrlBtn('↑', 'Move section up', () => moveSection(sIdx, -1), sIdx === 0);
+                const btnDown = makeCtrlBtn('↓', 'Move section down', () => moveSection(sIdx, 1), sIdx === state.sections.length - 1);
+                const btnBreak = makeCtrlBtn('⤓ Page Break', 'Start this section on a new PDF page', () => {
+                    sec.breakBefore = !sec.breakBefore;
+                    renderResume();
+                    scheduleSave();
+                });
+                if (sec.breakBefore) btnBreak.classList.add('active');
+
+                const btnDup = makeCtrlBtn('⧉ Copy', 'Duplicate section', () => {
+                    const copy = JSON.parse(JSON.stringify(sec));
+                    copy.id = uid();
+                    copy.title = sec.title + ' (Copy)';
+                    state.sections.splice(sIdx + 1, 0, copy);
+                    renderResume();
+                    scheduleSave();
+                    showToast('Section duplicated');
+                });
+
+                const btnDel = makeCtrlBtn('✕ Delete', 'Delete section', () => {
+                    state.sections.splice(sIdx, 1);
+                    renderResume();
+                    scheduleSave();
+                    showToast('Section removed');
+                });
+                btnDel.classList.add('danger');
+
+                ctrls.append(btnUp, btnDown, btnBreak, btnDup, btnDel);
+                secEl.appendChild(ctrls);
+
+                // Section heading
+                secEl.appendChild(makeEditable('h2', sec.title, 'Section Title', v => sec.title = v, 'cv-section-title', true));
+
+                // Render section content by type
+                if (sec.type === 'paragraph') renderParagraph(secEl, sec);
+                else if (sec.type === 'timeline') renderTimeline(secEl, sec);
+                else if (sec.type === 'bullets') renderBullets(secEl, sec);
+                else if (sec.type === 'tags') renderTags(secEl, sec);
+                else if (sec.type === 'table') renderTable(secEl, sec);
+                else if (sec.type === 'kv') renderKV(secEl, sec);
+                else if (sec.type === 'references') renderReferences(secEl, sec);
+                else if (sec.type === 'declaration') renderDeclaration(secEl, sec);
+
+                bodyEl.appendChild(secEl);
+            });
+
+            sheet.appendChild(bodyEl);
+        }
+
+        function makeCtrlBtn(label, title, onClick, disabled = false) {
+            const b = document.createElement('button');
+            b.className = 'sec-ctrl-btn';
+            b.textContent = label;
+            b.title = title;
+            b.disabled = disabled;
+            if (disabled) b.style.opacity = '0.35';
+            b.onclick = onClick;
+            return b;
+        }
+
+        function moveSection(index, delta) {
+            const target = index + delta;
+            if (target < 0 || target >= state.sections.length) return;
+            const [item] = state.sections.splice(index, 1);
+            state.sections.splice(target, 0, item);
+            renderResume();
+            scheduleSave();
+        }
+
+        /* ===================== SECTION RENDERERS ===================== */
+        function renderParagraph(container, sec) {
+            container.appendChild(makeEditable('div', sec.content, 'Write your text here…', v => sec.content = v, 'cv-paragraph'));
+        }
+
+        function renderTimeline(container, sec) {
+            const list = document.createElement('div');
+            list.className = 'entries-list';
+
+            sec.items.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = 'entry-item';
+
+                const ctrls = document.createElement('div');
+                ctrls.className = 'entry-controls no-print';
+                const up = document.createElement('button');
+                up.className = 'item-ctrl-btn';
+                up.textContent = '↑';
+                up.title = 'Move up';
+                up.onclick = () => {
+                    if (idx === 0) return;
+                    [sec.items[idx - 1], sec.items[idx]] = [sec.items[idx], sec.items[idx - 1]];
+                    renderResume(); scheduleSave();
+                };
+                const dn = document.createElement('button');
+                dn.className = 'item-ctrl-btn';
+                dn.textContent = '↓';
+                dn.title = 'Move down';
+                dn.onclick = () => {
+                    if (idx === sec.items.length - 1) return;
+                    [sec.items[idx + 1], sec.items[idx]] = [sec.items[idx], sec.items[idx + 1]];
+                    renderResume(); scheduleSave();
+                };
+                const del = document.createElement('button');
+                del.className = 'item-ctrl-btn danger';
+                del.textContent = '✕';
+                del.title = 'Delete entry';
+                del.onclick = () => {
+                    sec.items.splice(idx, 1);
+                    renderResume(); scheduleSave();
+                };
+                ctrls.append(up, dn, del);
+                card.appendChild(ctrls);
+
+                const hdr = document.createElement('div');
+                hdr.className = 'entry-header';
+                hdr.appendChild(makeEditable('div', item.title, 'Role / Degree Title', v => item.title = v, 'entry-title', true));
+                hdr.appendChild(makeEditable('div', item.date, 'Year / Duration', v => item.date = v, 'entry-date', true));
+                card.appendChild(hdr);
+
+                card.appendChild(makeEditable('div', item.subtitle, 'Institution / Organization / Location', v => item.subtitle = v, 'entry-subtitle', true));
+
+                if (item.desc !== undefined && (item.desc !== '' || !item.bullets || item.bullets.length === 0)) {
+                    card.appendChild(makeEditable('div', item.desc, 'Optional summary / specialization / grade (leave blank to hide in print)', v => item.desc = v, 'entry-desc'));
+                }
+
+                if (item.bullets && item.bullets.length > 0) {
+                    const ul = document.createElement('div');
+                    ul.className = 'cv-bullets';
+                    item.bullets.forEach((bText, bIdx) => {
+                        const row = document.createElement('div');
+                        row.className = 'bullet-row';
+                        const dot = document.createElement('span');
+                        dot.className = 'bullet-dot';
+                        dot.textContent = '•';
+                        const txt = makeEditable('div', bText, 'Bullet point…', v => item.bullets[bIdx] = v, 'bullet-text');
+                        const bDel = document.createElement('button');
+                        bDel.className = 'mini-del-btn no-print';
+                        bDel.textContent = '×';
+                        bDel.title = 'Remove bullet';
+                        bDel.onclick = () => {
+                            item.bullets.splice(bIdx, 1);
+                            renderResume(); scheduleSave();
+                        };
+                        row.append(dot, txt, bDel);
+                        ul.appendChild(row);
+                    });
+                    card.appendChild(ul);
+                }
+
+                const bAddRow = document.createElement('div');
+                bAddRow.className = 'add-btn-row no-print';
+                const addBulletBtn = document.createElement('button');
+                addBulletBtn.className = 'subtle-add-btn';
+                addBulletBtn.textContent = '+ Bullet';
+                addBulletBtn.onclick = () => {
+                    if (!item.bullets) item.bullets = [];
+                    item.bullets.push('Describe key responsibility, course taught, or achievement…');
+                    renderResume(); scheduleSave();
+                };
+                bAddRow.appendChild(addBulletBtn);
+                card.appendChild(bAddRow);
+
+                list.appendChild(card);
+            });
+
+            container.appendChild(list);
+
+            const addRow = document.createElement('div');
+            addRow.className = 'add-btn-row no-print';
+            const addBtn = document.createElement('button');
+            addBtn.className = 'subtle-add-btn';
+            addBtn.textContent = '+ Add Entry';
+            addBtn.onclick = () => {
+                sec.items.push({
+                    id: uid(),
+                    title: 'Position / Degree Title',
+                    subtitle: 'College / Hospital / Organization Name',
+                    date: '2025 – Present',
+                    desc: '',
+                    bullets: ['Key responsibility or academic contribution…']
+                });
+                renderResume(); scheduleSave();
+            };
+            addRow.appendChild(addBtn);
+            container.appendChild(addRow);
+        }
+
+        function renderBullets(container, sec) {
+            const ul = document.createElement('div');
+            ul.className = 'cv-bullets';
+            sec.items.forEach((text, idx) => {
+                const row = document.createElement('div');
+                row.className = 'bullet-row';
+                const dot = document.createElement('span');
+                dot.className = 'bullet-dot';
+                dot.textContent = '•';
+                const txt = makeEditable('div', text, 'Enter item text…', v => sec.items[idx] = v, 'bullet-text');
+                const del = document.createElement('button');
+                del.className = 'mini-del-btn no-print';
+                del.textContent = '×';
+                del.title = 'Remove item';
+                del.onclick = () => {
+                    sec.items.splice(idx, 1);
+                    renderResume(); scheduleSave();
+                };
+                row.append(dot, txt, del);
+                ul.appendChild(row);
+            });
+            container.appendChild(ul);
+
+            const addRow = document.createElement('div');
+            addRow.className = 'add-btn-row no-print';
+            const btn = document.createElement('button');
+            btn.className = 'subtle-add-btn';
+            btn.textContent = '+ Add Bullet Point';
+            btn.onclick = () => {
+                sec.items.push('New item — click to edit');
+                renderResume(); scheduleSave();
+            };
+            addRow.appendChild(btn);
+            container.appendChild(addRow);
+        }
+
+        function renderTags(container, sec) {
+            const grid = document.createElement('div');
+            grid.className = 'tags-grid';
+            sec.tags.forEach((tag, idx) => {
+                const pill = document.createElement('div');
+                pill.className = 'tag-pill';
+                pill.appendChild(makeEditable('span', tag, 'Subject / Skill', v => sec.tags[idx] = v, '', true));
+                const del = document.createElement('button');
+                del.className = 'mini-del-btn no-print';
+                del.textContent = '×';
+                del.title = 'Remove tag';
+                del.onclick = () => {
+                    sec.tags.splice(idx, 1);
+                    renderResume(); scheduleSave();
+                };
+                pill.appendChild(del);
+                grid.appendChild(pill);
+            });
+            container.appendChild(grid);
+
+            const addRow = document.createElement('div');
+            addRow.className = 'add-btn-row no-print';
+            const btn = document.createElement('button');
+            btn.className = 'subtle-add-btn';
+            btn.textContent = '+ Add Tag / Subject';
+            btn.onclick = () => {
+                sec.tags.push('New Subject / Skill');
+                renderResume(); scheduleSave();
+            };
+            addRow.appendChild(btn);
+            container.appendChild(addRow);
+        }
+
+        function renderTable(container, sec) {
+            const wrap = document.createElement('div');
+            wrap.className = 'cv-table-wrap';
+            const table = document.createElement('table');
+            table.className = 'cv-table';
+
+            const thead = document.createElement('thead');
+            const headTr = document.createElement('tr');
+            sec.headers.forEach((h, cIdx) => {
+                const th = document.createElement('th');
+                th.appendChild(makeEditable('div', h, 'Column', v => sec.headers[cIdx] = v, '', true));
+                headTr.appendChild(th);
+            });
+            const emptyTh = document.createElement('th');
+            emptyTh.className = 'table-row-del no-print';
+            headTr.appendChild(emptyTh);
+            thead.appendChild(headTr);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            sec.rows.forEach((row, rIdx) => {
+                const tr = document.createElement('tr');
+                sec.headers.forEach((_, cIdx) => {
+                    const td = document.createElement('td');
+                    td.appendChild(makeEditable('div', row[cIdx] || '', '…', v => row[cIdx] = v));
+                    tr.appendChild(td);
+                });
+                const delTd = document.createElement('td');
+                delTd.className = 'table-row-del no-print';
+                const delBtn = document.createElement('button');
+                delBtn.className = 'item-ctrl-btn danger';
+                delBtn.textContent = '×';
+                delBtn.title = 'Delete row';
+                delBtn.onclick = () => {
+                    sec.rows.splice(rIdx, 1);
+                    renderResume(); scheduleSave();
+                };
+                delTd.appendChild(delBtn);
+                tr.appendChild(delTd);
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            wrap.appendChild(table);
+            container.appendChild(wrap);
+
+            const addRow = document.createElement('div');
+            addRow.className = 'add-btn-row no-print';
+
+            const btnRow = document.createElement('button');
+            btnRow.className = 'subtle-add-btn';
+            btnRow.textContent = '+ Add Row';
+            btnRow.onclick = () => {
+                sec.rows.push(sec.headers.map(() => ''));
+                renderResume(); scheduleSave();
+            };
+
+            const btnCol = document.createElement('button');
+            btnCol.className = 'subtle-add-btn';
+            btnCol.textContent = '+ Add Column';
+            btnCol.onclick = () => {
+                sec.headers.push('New Column');
+                sec.rows.forEach(r => r.push(''));
+                renderResume(); scheduleSave();
+            };
+
+            const btnRemCol = document.createElement('button');
+            btnRemCol.className = 'subtle-add-btn';
+            btnRemCol.textContent = '− Remove Last Column';
+            btnRemCol.onclick = () => {
+                if (sec.headers.length <= 1) return;
+                sec.headers.pop();
+                sec.rows.forEach(r => r.pop());
+                renderResume(); scheduleSave();
+            };
+
+            addRow.append(btnRow, btnCol, btnRemCol);
+            container.appendChild(addRow);
+        }
+
+        function renderKV(container, sec) {
+            const grid = document.createElement('div');
+            grid.className = 'kv-grid';
+
+            sec.rows.forEach((row, idx) => {
+                const item = document.createElement('div');
+                item.className = 'kv-row';
+                item.appendChild(makeEditable('span', row.key, 'Label', v => row.key = v, 'kv-key', true));
+                const colon = document.createElement('span');
+                colon.textContent = ':';
+                item.appendChild(colon);
+                item.appendChild(makeEditable('span', row.value, 'Value', v => row.value = v, 'kv-val', true));
+
+                const del = document.createElement('button');
+                del.className = 'mini-del-btn no-print';
+                del.textContent = '×';
+                del.title = 'Remove field';
+                del.onclick = () => {
+                    sec.rows.splice(idx, 1);
+                    renderResume(); scheduleSave();
+                };
+                item.appendChild(del);
+                grid.appendChild(item);
+            });
+            container.appendChild(grid);
+
+            const addRow = document.createElement('div');
+            addRow.className = 'add-btn-row no-print';
+            const btn = document.createElement('button');
+            btn.className = 'subtle-add-btn';
+            btn.textContent = '+ Add Field';
+            btn.onclick = () => {
+                sec.rows.push({ id: uid(), key: 'Field Label', value: 'Enter value' });
+                renderResume(); scheduleSave();
+            };
+            addRow.appendChild(btn);
+            container.appendChild(addRow);
+        }
+
+        function renderReferences(container, sec) {
+            const grid = document.createElement('div');
+            grid.className = 'refs-grid';
+
+            sec.items.forEach((ref, idx) => {
+                const card = document.createElement('div');
+                card.className = 'ref-card';
+
+                const ctrls = document.createElement('div');
+                ctrls.className = 'entry-controls no-print';
+                const del = document.createElement('button');
+                del.className = 'item-ctrl-btn danger';
+                del.textContent = '✕';
+                del.title = 'Remove reference';
+                del.onclick = () => {
+                    sec.items.splice(idx, 1);
+                    renderResume(); scheduleSave();
+                };
+                ctrls.appendChild(del);
+                card.appendChild(ctrls);
+
+                card.appendChild(makeEditable('div', ref.name, 'Referee Name', v => ref.name = v, 'ref-name', true));
+                card.appendChild(makeEditable('div', ref.role, 'Designation & Institution', v => ref.role = v, 'ref-role', true));
+                card.appendChild(makeEditable('div', ref.contact, 'Phone / Email', v => ref.contact = v, 'ref-contact', true));
+                grid.appendChild(card);
+            });
+            container.appendChild(grid);
+
+            const addRow = document.createElement('div');
+            addRow.className = 'add-btn-row no-print';
+            const btn = document.createElement('button');
+            btn.className = 'subtle-add-btn';
+            btn.textContent = '+ Add Reference';
+            btn.onclick = () => {
+                sec.items.push({
+                    id: uid(),
+                    name: 'Dr. / Prof. Referee Name',
+                    role: 'Designation, Department & College',
+                    contact: 'Phone / Email'
+                });
+                renderResume(); scheduleSave();
+            };
+            addRow.appendChild(btn);
+            container.appendChild(addRow);
+        }
+
+        function renderDeclaration(container, sec) {
+            container.appendChild(makeEditable('div', sec.text, 'Declaration statement…', v => sec.text = v, 'declaration-text'));
+
+            const footer = document.createElement('div');
+            footer.className = 'declaration-footer';
+
+            const left = document.createElement('div');
+            left.appendChild(makeEditable('div', sec.place, 'Place: Bengaluru', v => sec.place = v, '', true));
+            left.appendChild(makeEditable('div', sec.date, 'Date: ____________', v => sec.date = v, '', true));
+
+            const right = document.createElement('div');
+            right.className = 'decl-sign';
+            right.appendChild(makeEditable('div', sec.signature, 'Your Name', v => sec.signature = v, 'decl-sign-line', true));
+
+            footer.append(left, right);
+            container.appendChild(footer);
+        }
+
+        /* ===================== ADD SECTIONS & PRESETS ===================== */
+        function addSection(type) {
+            const templates = {
+                paragraph: {
+                    id: uid(), type: 'paragraph', title: 'Custom Section', breakBefore: false,
+                    content: 'Click here to write anything you want in this section.'
+                },
+                timeline: {
+                    id: uid(), type: 'timeline', title: 'New Experience / Academic Section', breakBefore: false,
+                    items: [{
+                        id: uid(),
+                        title: 'Title / Role / Course',
+                        subtitle: 'Institution / Organization',
+                        date: 'Year – Year',
+                        desc: '',
+                        bullets: ['Key detail or accomplishment…']
+                    }]
+                },
+                bullets: {
+                    id: uid(), type: 'bullets', title: 'New List Section', breakBefore: false,
+                    items: ['First point — click to edit', 'Second point — click to edit']
+                },
+                tags: {
+                    id: uid(), type: 'tags', title: 'Skills / Subjects', breakBefore: false,
+                    tags: ['Topic 1', 'Topic 2', 'Topic 3']
+                },
+                table: {
+                    id: uid(), type: 'table', title: 'Custom Table', breakBefore: false,
+                    headers: ['Column 1', 'Column 2', 'Column 3', 'Column 4'],
+                    rows: [['Item 1', 'Detail', 'Institution', 'Year']]
+                },
+                kv: {
+                    id: uid(), type: 'kv', title: 'Additional Details', breakBefore: false,
+                    rows: [
+                        { id: uid(), key: 'Field 1', value: 'Value 1' },
+                        { id: uid(), key: 'Field 2', value: 'Value 2' }
+                    ]
+                },
+                references: {
+                    id: uid(), type: 'references', title: 'References', breakBefore: false,
+                    items: [{
+                        id: uid(),
+                        name: 'Dr. / Prof. Name',
+                        role: 'Designation, Institution',
+                        contact: 'Email / Phone'
+                    }]
+                },
+                declaration: {
+                    id: uid(), type: 'declaration', title: 'Declaration', breakBefore: false,
+                    text: 'I hereby declare that all the details mentioned above are true and correct to the best of my knowledge.',
+                    place: 'Place: Bengaluru',
+                    date: 'Date: ____________',
+                    signature: state.header.name || 'Dr. Swetha R. M. (PT)'
+                }
+            };
+
+            const sec = templates[type];
+            if (!sec) return;
+            state.sections.push(sec);
+            renderResume();
+            scheduleSave();
+            scrollToBottomOfSheet();
+            showToast('Added "' + sec.title + '"');
+        }
+
+        function addPreset(key) {
+            const presets = {
+                teaching: {
+                    id: uid(), type: 'timeline', title: 'Teaching & Academic Experience', breakBefore: false,
+                    items: [{
+                        id: uid(),
+                        title: 'Guest Lecturer / Clinical Instructor',
+                        subtitle: 'College / Department Name, Bengaluru',
+                        date: 'Year – Year',
+                        desc: '',
+                        bullets: [
+                            'Conducted lectures and practical demonstrations for BPT students in Musculoskeletal Physiotherapy and Exercise Therapy.',
+                            'Guided students in bedside case presentations, biomechanical assessment, and clinical documentation.'
+                        ]
+                    }]
+                },
+                publications: {
+                    id: uid(), type: 'bullets', title: 'Publications & Paper Presentations', breakBefore: false,
+                    items: [
+                        '<b>Author(s) (Year).</b> "Title of Research Paper." <i>Journal / Conference Name</i>, Vol(Issue), pp. xx–xx.',
+                        '<b>Poster / Oral Presentation:</b> "Title of Presentation" at National Physiotherapy Conference, Year.'
+                    ]
+                },
+                conferences: {
+                    id: uid(), type: 'bullets', title: 'Conferences, Seminars & CMEs Attended', breakBefore: false,
+                    items: [
+                        'Attended National Physiotherapy Conference / CME on Evidence-Based Musculoskeletal Practice (Year).',
+                        'Workshop on Clinical Reasoning & Manual Therapy Techniques (Year).'
+                    ]
+                },
+                eduTable: {
+                    id: uid(), type: 'table', title: 'Academic Qualification Summary', breakBefore: false,
+                    headers: ['Degree / Exam', 'Specialization / Stream', 'Institution / University', 'Year', 'Score / Class'],
+                    rows: [
+                        ['MPT', 'Musculoskeletal Sciences', 'RV College of Physiotherapy (RGUHS)', '2025', 'Add % / Class'],
+                        ['BPT', 'Physiotherapy', 'RV College of Physiotherapy (RGUHS)', '2022', 'Add % / Class'],
+                        ['PUC / 12th', 'Science (PCMB)', 'College Name', 'Year', 'Add %']
+                    ]
+                },
+                philosophy: {
+                    id: uid(), type: 'paragraph', title: 'Teaching Philosophy', breakBefore: false,
+                    content: 'I believe effective physiotherapy education bridges foundational anatomy and biomechanics with hands-on clinical reasoning. My approach encourages active student inquiry, case-based learning, ethical patient communication, and evidence-informed practice so graduates enter clinical settings with both technical competence and empathy.'
+                },
+                memberships: {
+                    id: uid(), type: 'bullets', title: 'Professional Registrations & Memberships', breakBefore: false,
+                    items: [
+                        'Life Member — Indian Association of Physiotherapists (IAP) [Reg. No.: ________]',
+                        'Karnataka State Allied & Healthcare Council Registration [Reg. No.: ________]'
+                    ]
+                },
+                awards: {
+                    id: uid(), type: 'bullets', title: 'Honors, Awards & Academic Achievements', breakBefore: false,
+                    items: [
+                        'Add university rank, distinction, best paper award, or clinical recognition here.'
+                    ]
+                },
+                personal: {
+                    id: uid(), type: 'kv', title: 'Personal Details', breakBefore: false,
+                    rows: [
+                        { id: uid(), key: 'Date of Birth', value: 'DD / MM / YYYY' },
+                        { id: uid(), key: 'Nationality', value: 'Indian' },
+                        { id: uid(), key: 'Languages Known', value: 'English, Kannada, Telugu, Hindi, Tamil' },
+                        { id: uid(), key: 'Address', value: 'Bengaluru, Karnataka' }
+                    ]
+                }
+            };
+
+            const sec = presets[key];
+            if (!sec) return;
+            state.sections.push(sec);
+            renderResume();
+            scheduleSave();
+            scrollToBottomOfSheet();
+            showToast('Added "' + sec.title + '"');
+        }
+
+        function scrollToBottomOfSheet() {
+            const sections = document.querySelectorAll('.cv-section');
+            if (sections.length) {
+                sections[sections.length - 1].scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        /* ===================== TOOLBAR ACTIONS ===================== */
+        function execFmt(cmd) {
+            document.execCommand(cmd, false, null);
+            scheduleSave();
+        }
+
+        function togglePreview() {
+            const isPreview = document.body.classList.toggle('preview-mode');
+            const btn = document.getElementById('btnPreview');
+            btn.classList.toggle('active', isPreview);
+            btn.textContent = isPreview ? '✎ Back to Edit' : '👁 Preview';
+        }
+
+        function printResume() {
+            // Ensure active edits are saved cleanly before printing
+            scheduleSave();
+            window.print();
+        }
+
+        function exportDraft() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const cleanName = (state.header.name || 'resume').replace(/<[^>]*>/g, '').replace(/[^a-z0-9]+/gi, '_').toLowerCase();
+            a.href = url;
+            a.download = `${cleanName}_draft.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Draft file downloaded!');
+        }
+
+        function handleImportDraft(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (!parsed.header || !Array.isArray(parsed.sections)) {
+                        throw new Error('Invalid draft format');
+                    }
+                    state = parsed;
+                    applySettings();
+                    renderResume();
+                    scheduleSave();
+                    showToast('Draft loaded successfully!');
+                } catch {
+                    alert('Could not read that draft file. Please choose a valid .json file saved from this builder.');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        function resetToStarter() {
+            if (!confirm("Reset the resume to Dr. Swetha's pre-filled Lecturer Starter template? (Your current edits will be replaced.)")) return;
+            state = getStarterData();
+            applySettings();
+            renderResume();
+            scheduleSave();
+            showToast('Reset to Lecturer Starter template');
+        }
+
+        function startBlank() {
+            if (!confirm('Clear all sections and start from a blank canvas? (Tip: Export a draft file first if you want to keep your current version.)')) return;
+            state = getBlankData();
+            applySettings();
+            renderResume();
+            scheduleSave();
+            showToast('Started blank resume');
+        }
+
+        // Keep pasted text cleanly styled without external Word/web font clutter
+        document.getElementById('resumeSheet').addEventListener('paste', e => {
+            if (!e.target.isContentEditable) return;
+            e.preventDefault();
+            const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+            document.execCommand('insertText', false, text);
+        });
+
+        // Boot
+        initSidebarControls();
+        applySettings();
+        renderResume();
+    </script>
+</body>
+
+</html>

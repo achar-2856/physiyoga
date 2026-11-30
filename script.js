@@ -544,42 +544,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // --- Dynamic Documentation Navbar Link ---
-    const isLoggedIn = sessionStorage.getItem('isLoggedIn') === 'true';
-    if (isLoggedIn) {
-        // Add to main navbar
-        const navLinksElement = document.querySelector('.nav-links');
-        if (navLinksElement) {
-            if (!navLinksElement.querySelector('a[href="documents.html"]')) {
-                const docLi = document.createElement('li');
-                docLi.innerHTML = '<a href="documents.html" class="nav-link">Documentation</a>';
-                
-                // Highlight active link if on documents page
-                const docLink = docLi.querySelector('a');
-                if (window.location.pathname.endsWith('documents.html') && docLink) {
-                    docLink.style.color = 'var(--primary)';
-                }
-
-                // Insert before the last item (Book Appointment button)
-                const lastLi = navLinksElement.querySelector('li:last-child');
-                if (lastLi) {
-                    navLinksElement.insertBefore(docLi, lastLi);
-                } else {
-                    navLinksElement.appendChild(docLi);
-                }
-            }
-        }
-
-        // Add to footer
-        const footerLinksElement = document.getElementById('footer-quick-links') || document.querySelector('.footer-links');
-        if (footerLinksElement) {
-            if (!footerLinksElement.querySelector('a[href="documents.html"]')) {
-                const docLi = document.createElement('li');
-                docLi.innerHTML = '<a href="documents.html">Documentation</a>';
-                footerLinksElement.appendChild(docLi);
-            }
-        }
-    }
 
     // --- Booking Form Submission Channel Modal ---
     const bookingForm = document.getElementById('appointment-form');

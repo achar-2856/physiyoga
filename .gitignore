@@ -14,3 +14,12 @@ Desktop.ini
 *.njsproj
 *.sln
 *.sw?
+
+# Build & deployment artifacts
+.netlify/
+dist/
+dashboard/
+node_modules/
+**/node_modules/
+dashboard-src/node_modules/
+dashboard-src/.env

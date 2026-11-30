@@ -1,0 +1,10 @@
+{
+  "name": "physiyoga-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:dashboard": "npm --prefix dashboard-src run dev",
+    "build:dashboard": "npm --prefix dashboard-src run build",
+    "build": "npm --prefix dashboard-src run build && node scripts/pack-dist.mjs"
+  }
+}

@@ -142,7 +142,7 @@ export default function Login() {
                     </form>
 
                     <div className="back-to-home">
-                        <a href="../index.html">← Back to Homepage</a>
+                        <a href="/">← Back to Homepage</a>
                     </div>
                 </div>
             </div>

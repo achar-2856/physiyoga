@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import AdminDashboard from './pages/AdminDashboard';
 import Login from './pages/Login';
 import ConsentForm from './pages/ConsentForm';
@@ -12,7 +12,9 @@ export default function App() {
         <Route path="/" element={<AdminDashboard />} />
         <Route path="/login" element={<Login />} />
         <Route path="/consent" element={<ConsentForm />} />
+        <Route path="/consent/*" element={<ConsentForm />} />
         <Route path="/patient/:phone" element={<PatientPortal />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

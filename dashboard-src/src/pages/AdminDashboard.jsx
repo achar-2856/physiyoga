@@ -11,6 +11,7 @@ import '../styles/admin.css';
 export default function AdminDashboard() {
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('analytics');
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     useEffect(() => {
         if (sessionStorage.getItem('isLoggedIn') !== 'true') {
@@ -24,10 +25,38 @@ export default function AdminDashboard() {
         navigate('/login');
     };
 
+    const handleSelectTab = (tab) => {
+        setActiveTab(tab);
+        setMobileMenuOpen(false);
+    };
+
     return (
-        <div style={{ display: 'flex', minHeight: '100vh', width: '100%' }}>
+        <div className="admin-shell">
+            {/* MOBILE TOP BAR */}
+            <header className="mobile-topbar">
+                <button
+                    type="button"
+                    className="mobile-hamburger-btn"
+                    aria-label="Toggle navigation menu"
+                    onClick={() => setMobileMenuOpen(prev => !prev)}
+                >
+                    {mobileMenuOpen ? '✕' : '☰'}
+                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <img src="/dashboard/images/logo_icon.png" alt="Physiyoga Icon" style={{ height: '28px', width: 'auto' }} />
+                    <span style={{ color: 'var(--white)', fontFamily: 'var(--font-heading)', fontSize: '16px', fontWeight: 800 }}>Physiyoga</span>
+                </div>
+                <a href="/dashboard/consent" target="_blank" rel="noopener noreferrer" className="mobile-quick-consent">
+                    + Consent
+                </a>
+            </header>
+
+            {mobileMenuOpen && (
+                <div className="sidebar-backdrop" onClick={() => setMobileMenuOpen(false)} />
+            )}
+
             {/* SIDEBAR */}
-            <div className="sidebar">
+            <aside className={`sidebar ${mobileMenuOpen ? 'open' : ''}`}>
                 <div className="sidebar-brand" style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingLeft: '5px', marginBottom: '40px' }}>
                     <img src="/dashboard/images/logo_icon.png" alt="Physiyoga Icon" style={{ height: '36px', width: 'auto' }} />
                     <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
@@ -41,46 +70,46 @@ export default function AdminDashboard() {
                 <ul className="sidebar-menu">
                     <li 
                         className={`menu-item ${activeTab === 'analytics' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('analytics')}
+                        onClick={() => handleSelectTab('analytics')}
                     >
                         <span>📊</span> Dashboard & Analytics
                     </li>
                     <li 
                         className={`menu-item ${activeTab === 'scheduler' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('scheduler')}
+                        onClick={() => handleSelectTab('scheduler')}
                     >
                         <span>📅</span> Scheduler & Notes
                     </li>
                     <li 
                         className={`menu-item ${activeTab === 'explorer' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('explorer')}
+                        onClick={() => handleSelectTab('explorer')}
                     >
                         <span>📁</span> Clinical Explorer
                     </li>
                     <li 
                         className={`menu-item ${activeTab === 'consent' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('consent')}
+                        onClick={() => handleSelectTab('consent')}
                     >
                         <span>📝</span> Consent Registry
                     </li>
                     <li 
                         className={`menu-item ${activeTab === 'billing' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('billing')}
+                        onClick={() => handleSelectTab('billing')}
                     >
                         <span>💳</span> Session & Billing
                     </li>
                     <li 
                         className={`menu-item ${activeTab === 'settings' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('settings')}
+                        onClick={() => handleSelectTab('settings')}
                     >
                         <span>⚙</span> System Settings
                     </li>
                 </ul>
 
                 <div className="sidebar-footer">
-                    <button className="btn-logout" onClick={handleLogout}>Sign Out</button>
+                    <button type="button" className="btn-logout" onClick={handleLogout}>Sign Out</button>
                 </div>
-            </div>
+            </aside>
 
             {/* MAIN PORTAL CONTENT */}
             <main className="main-content">

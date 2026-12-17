@@ -1,4 +1,17 @@
 /* admin.css */
+.admin-shell {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+.mobile-topbar {
+    display: none;
+}
+
+.sidebar-backdrop {
+    display: none;
+}
 
 /* Main content styling */
 .main-content {
@@ -7,6 +20,7 @@
     padding: 40px;
     min-height: 100vh;
     background-color: var(--light-bg);
+    min-width: 0;
 }
 
 /* Sidebar Navigation Layout */
@@ -261,6 +275,8 @@
     cursor: pointer;
     transition: all 0.3s;
     border: none;
+    text-decoration: none;
+    white-space: nowrap;
 }
 
 .btn-action-primary {
@@ -632,6 +648,91 @@
 .pagination-controls {
     display: flex;
     gap: 10px;
+}
+
+/* Responsive Mobile & Tablet Layout */
+@media (max-width: 960px) {
+    .admin-shell {
+        flex-direction: column;
+    }
+
+    .mobile-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: var(--secondary);
+        color: var(--white);
+        padding: 12px 16px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+    }
+
+    .mobile-hamburger-btn {
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--white);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        font-size: 18px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .mobile-quick-consent {
+        background: var(--primary);
+        color: var(--white);
+        text-decoration: none;
+        font-family: var(--font-heading);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 7px 12px;
+        border-radius: 8px;
+    }
+
+    .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        z-index: 45;
+    }
+
+    .sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+        z-index: 50;
+        overflow-y: auto;
+    }
+
+    .sidebar.open {
+        transform: translateX(0);
+    }
+
+    .main-content {
+        margin-left: 0;
+        padding: 20px 16px 40px;
+        min-height: calc(100vh - 62px);
+    }
+
+    .section-title h1 {
+        font-size: 22px;
+    }
+
+    .search-input {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .file-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
 }
 
 /* Printable Receipt Specific controls */

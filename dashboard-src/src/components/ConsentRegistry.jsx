@@ -9,8 +9,9 @@ export default function ConsentRegistry() {
 
     // Filters
     const [search, setSearch] = useState('');
-    const [yearFilter, setYearFilter] = useState('2026');
-    const [monthFilter, setMonthFilter] = useState('07');
+    const [yearFilter, setYearFilter] = useState('');
+    const [monthFilter, setMonthFilter] = useState('');
+    const [copiedLink, setCopiedLink] = useState(false);
 
     // Pagination
     const [currentPage, setCurrentPage] = useState(1);
@@ -70,8 +71,8 @@ export default function ConsentRegistry() {
         if (search.trim()) {
             const query = search.toLowerCase().trim();
             result = result.filter(r => 
-                r.patient_name.toLowerCase().includes(query) ||
-                r.mobile_number.includes(query)
+                (r.patient_name || '').toLowerCase().includes(query) ||
+                (r.mobile_number || '').includes(query)
             );
         }
 
@@ -186,6 +187,20 @@ export default function ConsentRegistry() {
         document.body.removeChild(link);
     };
 
+    const handleCopyConsentLink = () => {
+        const consentUrl = `${window.location.origin}/dashboard/consent`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(consentUrl)
+                .then(() => {
+                    setCopiedLink(true);
+                    setTimeout(() => setCopiedLink(false), 2500);
+                })
+                .catch(() => prompt('Copy this Consent Form link:', consentUrl));
+        } else {
+            prompt('Copy this Consent Form link:', consentUrl);
+        }
+    };
+
     return (
         <div>
             <div className="section-header">
@@ -193,8 +208,11 @@ export default function ConsentRegistry() {
                     <h1>Patient Consent Registry</h1>
                     <p>Manage, view, and export medical rehabilitation consent records.</p>
                 </div>
-                <div>
-                    <a href="consent" target="_blank" className="btn-action btn-action-primary">
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <button type="button" className="btn-action btn-action-outline" onClick={handleCopyConsentLink}>
+                        <span>{copiedLink ? '✅' : '🔗'}</span> {copiedLink ? 'Link Copied!' : 'Copy Consent Link'}
+                    </button>
+                    <a href="/dashboard/consent" target="_blank" rel="noopener noreferrer" className="btn-action btn-action-primary">
                         <span>+</span> New Patient Consent
                     </a>
                 </div>

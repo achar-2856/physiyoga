@@ -1,1 +1,4 @@
-/dashboard/*  /dashboard/index.html  200
+/consent        /dashboard/consent     301!
+/consent/       /dashboard/consent     301!
+/dashboard      /dashboard/index.html  200
+/dashboard/*    /dashboard/index.html  200

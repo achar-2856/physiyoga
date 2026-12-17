@@ -23,6 +23,8 @@ export default function ConsentForm() {
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState(false);
+    const [errorMsg, setErrorMsg] = useState('');
+    const formTopRef = useRef(null);
 
     // Form inputs state
     const [name, setName] = useState('');
@@ -55,77 +57,92 @@ export default function ConsentForm() {
 
     // Canvas signature state
     const canvasRef = useRef(null);
+    const hasSignedRef = useRef(false);
     const [isDrawing, setIsDrawing] = useState(false);
     const [hasSigned, setHasSigned] = useState(false);
 
-    // Initial canvas setup and redraw when step is 5
+    // Initial canvas setup when step is 5 (deferred to next frame so layout dimensions are ready)
     useEffect(() => {
-        if (step === 5 && canvasRef.current) {
+        if (step !== 5) return;
+        const rafId = requestAnimationFrame(() => {
             setupCanvas();
-        }
+        });
+        const handleResize = () => {
+            if (!hasSignedRef.current) setupCanvas();
+        };
+        window.addEventListener('resize', handleResize);
+        return () => {
+            cancelAnimationFrame(rafId);
+            window.removeEventListener('resize', handleResize);
+        };
     }, [step]);
 
     const setupCanvas = () => {
         const canvas = canvasRef.current;
         if (!canvas) return;
-        const ctx = canvas.getContext('2d');
+        const rect = canvas.getBoundingClientRect();
+        const cssWidth = rect.width || canvas.offsetWidth || 600;
+        const cssHeight = rect.height || canvas.offsetHeight || 180;
         const ratio = Math.max(window.devicePixelRatio || 1, 1);
-        canvas.width = canvas.offsetWidth * ratio;
-        canvas.height = canvas.offsetHeight * ratio;
-        ctx.scale(ratio, ratio);
-
+        canvas.width = Math.round(cssWidth * ratio);
+        canvas.height = Math.round(cssHeight * ratio);
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         ctx.lineWidth = 2.5;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.strokeStyle = '#0F172A';
+        hasSignedRef.current = false;
         setHasSigned(false);
     };
 
-    // Drawing handlers
+    // Unified Pointer drawing handlers (works across laptop mouse/trackpad, tablet stylus, and phone touch)
     const getPos = (e) => {
         const canvas = canvasRef.current;
         if (!canvas) return { x: 0, y: 0 };
         const rect = canvas.getBoundingClientRect();
-        
-        let clientX, clientY;
-        if (e.touches && e.touches.length > 0) {
-            clientX = e.touches[0].clientX;
-            clientY = e.touches[0].clientY;
-        } else {
-            clientX = e.clientX;
-            clientY = e.clientY;
-        }
-        
         return {
-            x: clientX - rect.left,
-            y: clientY - rect.top
+            x: e.clientX - rect.left,
+            y: e.clientY - rect.top
         };
     };
 
-    const handleStart = (e) => {
-        const pos = getPos(e);
+    const handlePointerDown = (e) => {
         const canvas = canvasRef.current;
         if (!canvas) return;
+        if (canvas.setPointerCapture && e.pointerId !== undefined) {
+            try { canvas.setPointerCapture(e.pointerId); } catch {}
+        }
+        const pos = getPos(e);
         const ctx = canvas.getContext('2d');
         ctx.beginPath();
         ctx.moveTo(pos.x, pos.y);
+        ctx.lineTo(pos.x + 0.1, pos.y + 0.1);
+        ctx.stroke();
         setIsDrawing(true);
-        if (e.cancelable) e.preventDefault();
+        hasSignedRef.current = true;
+        setHasSigned(true);
+        setErrorMsg('');
     };
 
-    const handleDraw = (e) => {
+    const handlePointerMove = (e) => {
         if (!isDrawing) return;
-        const pos = getPos(e);
         const canvas = canvasRef.current;
         if (!canvas) return;
+        const pos = getPos(e);
         const ctx = canvas.getContext('2d');
         ctx.lineTo(pos.x, pos.y);
         ctx.stroke();
+        hasSignedRef.current = true;
         setHasSigned(true);
-        if (e.cancelable) e.preventDefault();
     };
 
-    const handleStop = () => {
+    const handlePointerUp = (e) => {
+        if (!isDrawing) return;
+        const canvas = canvasRef.current;
+        if (canvas && canvas.releasePointerCapture && e.pointerId !== undefined) {
+            try { canvas.releasePointerCapture(e.pointerId); } catch {}
+        }
         setIsDrawing(false);
     };
 
@@ -134,6 +151,7 @@ export default function ConsentForm() {
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasSignedRef.current = false;
         setHasSigned(false);
     };
 
@@ -169,56 +187,76 @@ export default function ConsentForm() {
         }
     };
 
+    const scrollToFormTop = () => {
+        if (formTopRef.current) {
+            formTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    };
+
     // Step navigations and validations
     const validateStep = (currentStep) => {
         if (currentStep === 1) {
             if (!name.trim() || !age || !gender || !occupation.trim() || !mobile.trim()) {
-                alert('Please fill out all required fields.');
+                setErrorMsg('Please fill out all required personal details (Name, Age, Gender, Occupation, and Mobile Number).');
+                scrollToFormTop();
                 return false;
             }
             if (!/^\d{10}$/.test(mobile.replace(/[- ]/g, ''))) {
-                alert('Please enter a valid 10-digit mobile number.');
+                setErrorMsg('Please enter a valid 10-digit mobile number.');
+                scrollToFormTop();
                 return false;
             }
         } else if (currentStep === 2) {
             if (!emergencyName.trim() || !emergencyRelation.trim() || !complaint.trim() || painScale === null) {
-                alert('Please complete all required symptoms and emergency contact details.');
+                setErrorMsg('Please complete all required symptoms, pain level (0–10), and emergency contact details.');
+                scrollToFormTop();
                 return false;
             }
         } else if (currentStep === 3) {
             if (!medicalHistory.trim() || !allergies || healthHistory.length === 0) {
-                alert('Please complete health history checklists and medical history.');
+                setErrorMsg('Please select at least one option under Diagnosed Medical Conditions (or NONE) and fill Surgical History & Allergy Check.');
+                scrollToFormTop();
                 return false;
             }
         } else if (currentStep === 4) {
             if (!physioConsent || !refusalConsent || !contactConsent || !privacyConsent || !teleConsent || photoConsent.length === 0) {
-                alert('All clinical consent statements are required.');
+                setErrorMsg('Please respond to all required clinical consent statements before continuing.');
+                scrollToFormTop();
                 return false;
             }
         }
+        setErrorMsg('');
         return true;
     };
 
     const nextStep = () => {
         if (validateStep(step)) {
             setStep(prev => prev + 1);
+            scrollToFormTop();
         }
     };
 
     const prevStep = () => {
+        setErrorMsg('');
         setStep(prev => prev - 1);
+        scrollToFormTop();
     };
 
     // Form Submit logic
     const handleSubmit = async () => {
         if (!declarationAgree) {
-            alert('You must read and agree to the declaration statement to proceed.');
+            setErrorMsg('Please read and select "I agree to this declaration" to proceed.');
+            scrollToFormTop();
             return;
         }
         if (!hasSigned || !canvasRef.current) {
-            alert('Please sign inside the signature pad frame to complete your consent.');
+            setErrorMsg('Please draw your signature inside the signature box to complete your consent.');
+            scrollToFormTop();
             return;
         }
+        setErrorMsg('');
 
         setLoading(true);
 
@@ -264,7 +302,8 @@ export default function ConsentForm() {
             setSuccess(true);
         } catch (err) {
             console.error('Submission failed:', err);
-            alert('Database submission failed: ' + (err.message || 'Unknown network error. Please try again.'));
+            setErrorMsg('Submission failed: ' + (err.message || 'Unknown network error. Please try again.'));
+            scrollToFormTop();
         } finally {
             setLoading(false);
         }
@@ -301,7 +340,7 @@ export default function ConsentForm() {
 
     return (
         <div className="consent-body-wrapper">
-            <div className="form-container">
+            <div className="form-container" ref={formTopRef}>
                 {/* Header */}
                 <div className="form-header">
                     <h1>Physi<span>yoga</span></h1>
@@ -324,6 +363,12 @@ export default function ConsentForm() {
                     ))}
                 </div>
 
+                {errorMsg && (
+                    <div className="form-error-banner" role="alert" style={{ marginTop: '20px' }}>
+                        ⚠️ {errorMsg}
+                    </div>
+                )}
+
                 {/* Form Steps */}
                 <div className="form-content-wrapper">
                     {/* Step 1: Personal Info */}
@@ -333,7 +378,7 @@ export default function ConsentForm() {
                             <label>Full Name *</label>
                             <input type="text" className="form-input" placeholder="Enter full name" value={name} onChange={e => setName(e.target.value)} required />
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                        <div className="form-row-2col">
                             <div className="form-group">
                                 <label>Age *</label>
                                 <input type="number" className="form-input" placeholder="Age" min="1" max="120" value={age} onChange={e => setAge(e.target.value)} required />
@@ -352,7 +397,7 @@ export default function ConsentForm() {
                             <label>Occupation *</label>
                             <input type="text" className="form-input" placeholder="e.g. Software Engineer" value={occupation} onChange={e => setOccupation(e.target.value)} required />
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                        <div className="form-row-2col">
                             <div className="form-group">
                                 <label>Mobile Number *</label>
                                 <input type="tel" className="form-input" placeholder="10-digit phone" value={mobile} onChange={e => setMobile(e.target.value)} required />
@@ -367,7 +412,7 @@ export default function ConsentForm() {
                     {/* Step 2: Emergency & Symptoms */}
                     <div className={`form-step-content ${step === 2 ? 'active' : ''}`}>
                         <h3 className="step-title">Symptom Diagnostic & Emergency Contact</h3>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                        <div className="form-row-2col">
                             <div className="form-group">
                                 <label>Emergency Contact Name *</label>
                                 <input type="text" className="form-input" placeholder="Contact Name" value={emergencyName} onChange={e => setEmergencyName(e.target.value)} required />
@@ -572,13 +617,11 @@ export default function ConsentForm() {
                                 <canvas
                                     ref={canvasRef}
                                     className="signature-canvas"
-                                    onMouseDown={handleStart}
-                                    onMouseMove={handleDraw}
-                                    onMouseUp={handleStop}
-                                    onMouseLeave={handleStop}
-                                    onTouchStart={handleStart}
-                                    onTouchMove={handleDraw}
-                                    onTouchEnd={handleStop}
+                                    onPointerDown={handlePointerDown}
+                                    onPointerMove={handlePointerMove}
+                                    onPointerUp={handlePointerUp}
+                                    onPointerLeave={handlePointerUp}
+                                    onPointerCancel={handlePointerUp}
                                 />
                             </div>
                             <div className="signature-actions">

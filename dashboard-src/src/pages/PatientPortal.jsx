@@ -148,7 +148,7 @@ export default function PatientPortal() {
                     <span style={{ fontSize: '48px', display: 'block', marginBottom: '20px' }}>⚠️</span>
                     <h3 style={{ fontSize: '20px', fontWeight: 800, fontFamily: 'var(--font-heading)', color: 'var(--secondary)', marginBottom: '10px' }}>Access Blocked</h3>
                     <p style={{ color: 'var(--gray)', fontSize: '14px', lineHeight: 1.5, marginBottom: '25px' }}>{error}</p>
-                    <a href="../index.html" className="btn-action btn-action-outline" style={{ display: 'inline-block', textDecoration: 'none' }}>Go to Homepage</a>
+                    <a href="/" className="btn-action btn-action-outline" style={{ display: 'inline-block', textDecoration: 'none' }}>Go to Homepage</a>
                 </div>
             </div>
         );

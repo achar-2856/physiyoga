@@ -1,4 +1,4 @@
-const CACHE_NAME = 'physiyoga-v10';
+const CACHE_NAME = 'physiyoga-v11';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
@@ -41,13 +41,31 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// Fetch Event (Network-First with Cache Fallback)
+// Fetch Event (Network-First with Cache Fallback for public static pages only)
 self.addEventListener('fetch', (event) => {
+    // Only handle same-origin GET requests
+    if (event.request.method !== 'GET') return;
+
+    const url = new URL(event.request.url);
+    if (url.origin !== self.location.origin) return;
+
+    // Never intercept SPA dashboard, consent form, login, or admin routes
+    if (
+        url.pathname === '/dashboard' ||
+        url.pathname.startsWith('/dashboard/') ||
+        url.pathname === '/consent' ||
+        url.pathname.startsWith('/consent/') ||
+        url.pathname === '/consent_form.html' ||
+        url.pathname === '/admin.html' ||
+        url.pathname === '/login.html'
+    ) {
+        return;
+    }
+
     event.respondWith(
         fetch(event.request)
             .then((response) => {
-                // If a valid response is returned, clone and cache it
-                if (response && response.status === 200) {
+                if (response && response.status === 200 && response.type === 'basic') {
                     const responseToCache = response.clone();
                     caches.open(CACHE_NAME).then((cache) => {
                         cache.put(event.request, responseToCache);
@@ -56,7 +74,6 @@ self.addEventListener('fetch', (event) => {
                 return response;
             })
             .catch(() => {
-                // If offline or network fails, fallback to cache
                 return caches.match(event.request);
             })
     );

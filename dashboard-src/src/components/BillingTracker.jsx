@@ -24,8 +24,8 @@ export default function BillingTracker() {
     // Search and filter inputs
     const [patientSearch, setPatientSearch] = useState('');
     const [sessionSearch, setSessionSearch] = useState('');
-    const [sessionYear, setSessionYear] = useState('2026');
-    const [sessionMonth, setSessionMonth] = useState('07');
+    const [sessionYear, setSessionYear] = useState(String(new Date().getFullYear()));
+    const [sessionMonth, setSessionMonth] = useState('');
 
     // Statistics state
     const [totalSessions, setTotalSessions] = useState(0);

@@ -140,7 +140,8 @@ export default function AnalyticsDashboard() {
     const chartHeight = 160;
     const chartWidth = 500;
     const points = monthlyRevenue.map((d, index) => {
-        const x = (index / (monthlyRevenue.length - 1)) * (chartWidth - 40) + 20;
+        const ratio = monthlyRevenue.length > 1 ? index / (monthlyRevenue.length - 1) : 0.5;
+        const x = ratio * (chartWidth - 40) + 20;
         const y = chartHeight - (d.amount / maxRevenue) * (chartHeight - 40) - 20;
         return { x, y, label: d.month, value: d.amount };
     });

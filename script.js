@@ -577,6 +577,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 submissionData.formattedDate = 'Not specified';
             }
 
+            // Auto-capture lead into Physiyoga CRM (non-blocking)
+            if (typeof SUPABASE_URL !== 'undefined' && typeof SUPABASE_ANON_KEY !== 'undefined') {
+                fetch(`${SUPABASE_URL}/rest/v1/clinic_leads`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        apikey: SUPABASE_ANON_KEY,
+                        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+                        Prefer: 'return=minimal'
+                    },
+                    keepalive: true,
+                    body: JSON.stringify({
+                        full_name: submissionData.name.trim(),
+                        phone_number: submissionData.phone.trim(),
+                        email: submissionData.email !== 'Not provided' ? submissionData.email.trim() : null,
+                        service_requested: submissionData.service || null,
+                        preferred_date: submissionData.date || null,
+                        preferred_time: submissionData.time || null,
+                        stage: 'New',
+                        referral_source: 'Website Contact Form',
+                        notes: submissionData.message !== 'None' ? submissionData.message.trim() : null
+                    })
+                }).catch(() => {});
+            }
+
             // Open selection modal
             channelModal.style.display = 'block';
         });

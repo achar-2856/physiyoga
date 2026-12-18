@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabase';
 
-export default function ConsentRegistry() {
+export default function ConsentRegistry({ onOpenPatient }) {
     const [records, setRecords] = useState([]);
     const [filtered, setFiltered] = useState([]);
     const [totalCount, setTotalCount] = useState(0);
@@ -201,6 +201,38 @@ export default function ConsentRegistry() {
         }
     };
 
+    const handleOpenInCRM = async (record) => {
+        if (!record?.patient_name) return;
+        try {
+            if (supabase) {
+                const { data: existing } = await supabase
+                    .from('billing_patients')
+                    .select('id')
+                    .eq('patient_name', record.patient_name)
+                    .maybeSingle();
+
+                if (!existing) {
+                    await supabase.from('billing_patients').insert([{
+                        patient_name: record.patient_name,
+                        phone_number: record.mobile_number || null,
+                        email: record.email || null,
+                        diagnosis: record.primary_complaint || null,
+                        start_date: new Date(record.created_at || Date.now()).toISOString().split('T')[0],
+                        planned_sessions: 10,
+                        status: 'Active',
+                        referral_source: 'Digital Consent Intake'
+                    }]);
+                }
+            }
+        } catch (err) {
+            console.warn('Could not sync consent patient to CRM:', err);
+        }
+        closeDetailsModal();
+        if (onOpenPatient) {
+            onOpenPatient(record.patient_name);
+        }
+    };
+
     return (
         <div>
             <div className="section-header">
@@ -327,7 +359,39 @@ export default function ConsentRegistry() {
                                         <span style={{ color: '#0f766e', background: '#f0fdfa', padding: '4px 8px', borderRadius: '4px', fontWeight: 600, fontSize: '11px' }}>Consented</span> :
                                         <span style={{ color: '#b91c1c', background: '#fef2f2', padding: '4px 8px', borderRadius: '4px', fontWeight: 600, fontSize: '11px' }}>Refused</span>;
 
-                                    return (
+                                    const handleOpenInCRM = async (record) => {
+        if (!record?.patient_name) return;
+        try {
+            if (supabase) {
+                const { data: existing } = await supabase
+                    .from('billing_patients')
+                    .select('id')
+                    .eq('patient_name', record.patient_name)
+                    .maybeSingle();
+
+                if (!existing) {
+                    await supabase.from('billing_patients').insert([{
+                        patient_name: record.patient_name,
+                        phone_number: record.mobile_number || null,
+                        email: record.email || null,
+                        diagnosis: record.primary_complaint || null,
+                        start_date: new Date(record.created_at || Date.now()).toISOString().split('T')[0],
+                        planned_sessions: 10,
+                        status: 'Active',
+                        referral_source: 'Digital Consent Intake'
+                    }]);
+                }
+            }
+        } catch (err) {
+            console.warn('Could not sync consent patient to CRM:', err);
+        }
+        closeDetailsModal();
+        if (onOpenPatient) {
+            onOpenPatient(record.patient_name);
+        }
+    };
+
+    return (
                                         <tr key={item.id}>
                                             <td style={{ fontWeight: 600 }}>{dateStr}</td>
                                             <td style={{ fontWeight: 700, color: 'var(--secondary)' }}>{item.patient_name}</td>
@@ -339,8 +403,11 @@ export default function ConsentRegistry() {
                                                 </span>
                                             </td>
                                             <td>{consentStatusLabel}</td>
-                                            <td>
-                                                <button className="btn-action btn-action-teal" onClick={() => openDetailsModal(item)}>Details</button>
+                                            <td style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                                <button type="button" className="btn-action btn-action-teal" style={{ padding: '6px 10px', fontSize: '12px' }} onClick={() => openDetailsModal(item)}>Details</button>
+                                                {onOpenPatient && (
+                                                    <button type="button" className="btn-action btn-action-outline" style={{ padding: '6px 10px', fontSize: '12px' }} onClick={() => handleOpenInCRM(item)}>👤 360°</button>
+                                                )}
                                             </td>
                                         </tr>
                                     );
@@ -473,11 +540,16 @@ export default function ConsentRegistry() {
                                 </div>
                             </div>
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '30px', borderTop: '1.5px solid var(--gray-light)', paddingTop: '15px', gap: '10px' }}>
-                            <button className="btn-action" style={{ color: '#ef4444', background: 'rgba(239, 68, 68, 0.1)' }} onClick={() => handleDeleteRecord(selectedRecord.id)}>
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '30px', borderTop: '1.5px solid var(--gray-light)', paddingTop: '15px', gap: '10px', flexWrap: 'wrap' }}>
+                            {onOpenPatient && (
+                                <button type="button" className="btn-action btn-action-teal" onClick={() => handleOpenInCRM(selectedRecord)}>
+                                    👤 Open in Patient 360°
+                                </button>
+                            )}
+                            <button type="button" className="btn-action" style={{ color: '#ef4444', background: 'rgba(239, 68, 68, 0.1)' }} onClick={() => handleDeleteRecord(selectedRecord.id)}>
                                 Permanent Delete
                             </button>
-                            <button className="btn-action btn-action-outline" onClick={closeDetailsModal}>
+                            <button type="button" className="btn-action btn-action-outline" onClick={closeDetailsModal}>
                                 Close Record
                             </button>
                         </div>

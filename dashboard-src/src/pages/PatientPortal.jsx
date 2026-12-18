@@ -7,6 +7,8 @@ export default function PatientPortal() {
     const [patient, setPatient] = useState(null);
     const [intake, setIntake] = useState(null);
     const [sessions, setSessions] = useState([]);
+    const [hepPlans, setHepPlans] = useState([]);
+    const [latestPain, setLatestPain] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [selectedReceipt, setSelectedReceipt] = useState(null);
@@ -91,14 +93,18 @@ export default function PatientPortal() {
 
         async function fetchSessions(name) {
             try {
-                const { data: sData, error: sError } = await supabase
-                    .from('patient_sessions')
-                    .select('*')
-                    .eq('patient_name', name)
-                    .order('session_date', { ascending: false });
+                const [{ data: sData, error: sError }, { data: hData }, { data: soapData }] = await Promise.all([
+                    supabase.from('patient_sessions').select('*').eq('patient_name', name).order('session_date', { ascending: false }),
+                    supabase.from('patient_hep_plans').select('*').eq('patient_name', name).eq('is_active', true).order('created_at', { ascending: false }),
+                    supabase.from('clinical_soap_notes').select('pain_score, session_date').eq('patient_name', name).not('pain_score', 'is', null).order('session_date', { ascending: false }).limit(1)
+                ]);
 
                 if (sError) throw sError;
                 setSessions(sData || []);
+                setHepPlans(hData || []);
+                if (soapData && soapData.length > 0) {
+                    setLatestPain(soapData[0].pain_score);
+                }
             } catch (err) {
                 console.error("Error fetching sessions:", err);
             } finally {
@@ -160,9 +166,9 @@ export default function PatientPortal() {
     const progressPercent = Math.min(Math.round((completedCount / plannedCount) * 100), 100);
 
     const paidSessions = sessions.filter(s => s.status === 'Paid');
-    const totalCollected = paidSessions.reduce((acc, s) => acc + (s.fee_amount * s.sessions_count), 0);
-    const pendingSessions = sessions.filter(s => s.status === 'Pending');
-    const outstandingDue = pendingSessions.reduce((acc, s) => acc + (s.fee_amount * s.sessions_count), 0);
+    const totalCollected = paidSessions.reduce((acc, s) => acc + Number(s.fee_amount || 0), 0);
+    const pendingSessions = sessions.filter(s => s.status !== 'Paid');
+    const outstandingDue = pendingSessions.reduce((acc, s) => acc + Number(s.fee_amount || 0), 0);
 
     return (
         <div style={{ backgroundColor: '#FDFBF7', minHeight: '100vh', fontFamily: 'var(--font-body)', padding: '30px 15px' }}>
@@ -226,28 +232,46 @@ export default function PatientPortal() {
                         <label style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gray)', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>Diagnostic Pain Severity Index</label>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
                             <div style={{ width: '45px', height: '45px', borderRadius: '50%', backgroundColor: 'rgba(239, 68, 68, 0.08)', display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#ef4444', fontSize: '20px', fontWeight: 800, fontFamily: 'var(--font-heading)' }}>
-                                {intake?.pain_scale ?? 'N/A'}
+                                {latestPain ?? intake?.pain_scale ?? 'N/A'}
                             </div>
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                                 <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--secondary)' }}>Pain Score (0 to 10)</span>
-                                <span style={{ fontSize: '11px', color: 'var(--gray)' }}>Reported during intake check-in</span>
+                                <span style={{ fontSize: '11px', color: 'var(--gray)' }}>
+                                    {latestPain !== null ? `Latest clinical check-in (Intake: ${intake?.pain_scale ?? 'N/A'}/10)` : 'Reported during intake check-in'}
+                                </span>
                             </div>
                         </div>
                     </div>
 
-                    {/* Care note from Swetha */}
+                    {/* Care note from Swetha — Live Personalized HEP */}
                     <div className="admin-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column' }}>
                         <h3 style={{ fontSize: '15px', fontWeight: 700, fontFamily: 'var(--font-heading)', borderBottom: '1.5px solid var(--gray-light)', paddingBottom: '10px', marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span>🏃</span> Active Home Exercises (HEP)
+                            <span>🏃</span> Your Home Exercise Plan (HEP)
                         </h3>
-                        <ul style={{ paddingLeft: '18px', fontSize: '13px', color: 'var(--gray-600)', lineHeight: '1.8', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                            <li><strong>Pelvic Tilts & Cat-Cow Stretches:</strong> 10 reps, 2 sets daily to release lumbar stiffness.</li>
-                            <li><strong>Hamstring/Glute Activation:</strong> Dynamic bridges, hold 5 seconds. Avoid deep forward bending.</li>
-                            <li><strong>Posture:</strong> Take a stretch break every 45 mins of sitting.</li>
-                        </ul>
+                        {hepPlans.length === 0 ? (
+                            <p style={{ fontSize: '13px', color: 'var(--gray)', lineHeight: 1.6 }}>
+                                Your personalized home exercise protocol will appear here once assigned by your physiotherapist after clinical assessment.
+                            </p>
+                        ) : (
+                            <ul style={{ paddingLeft: '18px', fontSize: '13px', color: 'var(--gray-600)', lineHeight: '1.7', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                {hepPlans.map(ex => (
+                                    <li key={ex.id}>
+                                        <strong>{ex.exercise_name}:</strong> <span style={{ color: 'var(--primary)', fontWeight: 600 }}>{ex.dosage}</span>
+                                        {ex.instructions ? ` — ${ex.instructions}` : ''}
+                                        {ex.video_url && (
+                                            <div>
+                                                <a href={ex.video_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: '#2563eb', fontWeight: 600 }}>
+                                                    ▶ Watch Guided Demo
+                                                </a>
+                                            </div>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                         <div style={{ marginTop: 'auto', paddingTop: '15px', display: 'flex', alignItems: 'center', gap: '10px', borderTop: '1px solid rgba(15,23,42,0.04)' }}>
                             <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'var(--primary)', color: '#fff', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '11px', fontWeight: 700 }}>S</div>
-                            <span style={{ fontSize: '11px', color: 'var(--gray)', fontWeight: 600 }}>Assigned by Dr. Swetha R. M. (PT)</span>
+                            <span style={{ fontSize: '11px', color: 'var(--gray)', fontWeight: 600 }}>Assigned by {patient?.assigned_clinician || 'Dr. Swetha R. M. (PT)'}</span>
                         </div>
                     </div>
                 </div>
@@ -283,7 +307,7 @@ export default function PatientPortal() {
                                             <td style={{ padding: '14px 10px', fontWeight: 600 }}>{s.session_date}</td>
                                             <td style={{ padding: '14px 10px' }}>{s.therapy_type}</td>
                                             <td style={{ padding: '14px 10px', fontWeight: 600 }}>{s.sessions_count}</td>
-                                            <td style={{ padding: '14px 10px', fontWeight: 700 }}>₹{(s.fee_amount * s.sessions_count).toLocaleString()}</td>
+                                            <td style={{ padding: '14px 10px', fontWeight: 700 }}>₹{Number(s.fee_amount || 0).toLocaleString('en-IN')}</td>
                                             <td style={{ padding: '14px 10px' }}>
                                                 <span style={{ fontSize: '10px', fontWeight: 700, padding: '4px 10px', borderRadius: '12px', color: s.status === 'Paid' ? '#10B981' : '#F59E0B', backgroundColor: s.status === 'Paid' ? 'rgba(16,185,129,0.08)' : 'rgba(245,158,11,0.08)' }}>
                                                     {s.status}
@@ -318,7 +342,7 @@ export default function PatientPortal() {
 
             {/* RECEIPT VIEW MODAL */}
             {selectedReceipt && (() => {
-                const subTotal = (selectedReceipt.fee_amount || 0) * (selectedReceipt.sessions_count || 1);
+                const subTotal = Number(selectedReceipt.fee_amount || 0);
                 const cgst = subTotal * 0.09;
                 const sgst = subTotal * 0.09;
                 const grandTotal = subTotal + cgst + sgst;

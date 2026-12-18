@@ -1,24 +1,34 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../supabase';
+import {
+    DEFAULT_CLINIC_SETTINGS,
+    fetchClinicSettings,
+    formatBillNumber,
+    incrementInvoiceSequence
+} from '../utils/clinicSettings';
+import { sendPaymentReminder, sendPortalLink } from '../utils/whatsapp';
 
-const DEFAULT_BILLING_FALLBACK = [
-    { date: "2026-07-15", name: "Ananya Rao", type: "Spine Rehabilitation", sessions: 5, fee: 7500, status: "Paid" },
-    { date: "2026-07-14", name: "Rohan Saxena", type: "Orthopedic Therapy", sessions: 3, fee: 4500, status: "Paid" },
-    { date: "2026-07-14", name: "Sunita Deshmukh", type: "Therapeutic Yoga Session", sessions: 12, fee: 18000, status: "Paid" },
-    { date: "2026-07-13", name: "Vikram Sen", type: "Spine Rehabilitation", sessions: 8, fee: 12000, status: "Pending" },
-    { date: "2026-07-12", name: "Dr. Swetha R. M.", type: "Dry Needling Treatment", sessions: 2, fee: 3000, status: "Paid" },
-    { date: "2026-07-10", name: "Kartik Nair", type: "Orthopedic Therapy", sessions: 6, fee: 9000, status: "Pending" },
-    { date: "2026-07-09", name: "Meera Nair", type: "Therapeutic Yoga Session", sessions: 10, fee: 15000, status: "Paid" }
+const PAYMENT_MODES = ['UPI', 'Cash', 'Card', 'Bank Transfer'];
+const REFERRAL_SOURCES = [
+    'Walk-in / Direct',
+    'Orthopaedic Doctor Referral',
+    'Google Maps / Search',
+    'Website Contact Form',
+    'Instagram / Social Media',
+    'Word of Mouth / Patient Referral',
+    'Other'
 ];
 
-export default function BillingTracker() {
+export default function BillingTracker({ onOpenPatient }) {
     const [patients, setPatients] = useState([]);
     const [sessions, setSessions] = useState([]);
+    const [invoices, setInvoices] = useState([]);
+    const [clinicSettings, setClinicSettings] = useState(DEFAULT_CLINIC_SETTINGS);
     const [therapyTypes, setTherapyTypes] = useState([
-        'Orthopedic Therapy', 'Spine Rehabilitation', 'Therapeutic Yoga Session', 'Dry Needling Treatment'
+        'Orthopedic Therapy', 'Spine Rehabilitation', 'Therapeutic Yoga Session', 'Dry Needling Treatment', 'Physiyoga'
     ]);
 
-    // Active subtabs: 'patients' or 'sessions'
+    // Active subtabs: 'patients', 'sessions', or 'invoices'
     const [subtab, setSubtab] = useState('patients');
 
     // Search and filter inputs
@@ -26,11 +36,9 @@ export default function BillingTracker() {
     const [sessionSearch, setSessionSearch] = useState('');
     const [sessionYear, setSessionYear] = useState(String(new Date().getFullYear()));
     const [sessionMonth, setSessionMonth] = useState('');
-
-    // Statistics state
-    const [totalSessions, setTotalSessions] = useState(0);
-    const [totalPaid, setTotalPaid] = useState(0);
-    const [totalPending, setTotalPending] = useState(0);
+    const [invoiceSearch, setInvoiceSearch] = useState('');
+    const [invoiceYear, setInvoiceYear] = useState(String(new Date().getFullYear()));
+    const [invoiceMonth, setInvoiceMonth] = useState('');
 
     // Modals visibility state
     const [isAddPatientOpen, setIsAddPatientOpen] = useState(false);
@@ -38,14 +46,14 @@ export default function BillingTracker() {
     const [isEditPatientOpen, setIsEditPatientOpen] = useState(false);
     const [isEditSessionOpen, setIsEditSessionOpen] = useState(false);
     const [isReceiptOpen, setIsReceiptOpen] = useState(false);
-    const [activeDropdown, setActiveDropdown] = useState(null);
 
-    // Form inputs state
     // 1. New Patient form
     const [newPatName, setNewPatName] = useState('');
     const [newPatPhone, setNewPatPhone] = useState('');
     const [newPatStart, setNewPatStart] = useState('');
     const [newPatPlanned, setNewPatPlanned] = useState(10);
+    const [newPatReferral, setNewPatReferral] = useState('Walk-in / Direct');
+    const [newPatClinician, setNewPatClinician] = useState('Dr. Swetha R. M. (PT)');
 
     // 2. New Session form
     const [selPatient, setSelPatient] = useState('');
@@ -55,6 +63,8 @@ export default function BillingTracker() {
     const [selCount, setSelCount] = useState(1);
     const [selFee, setSelFee] = useState('');
     const [selStatus, setSelStatus] = useState('Paid');
+    const [selPaymentMode, setSelPaymentMode] = useState('UPI');
+    const [selClinician, setSelClinician] = useState('Dr. Swetha R. M. (PT)');
 
     // 3. Edit Patient form
     const [editPatId, setEditPatId] = useState('');
@@ -72,100 +82,102 @@ export default function BillingTracker() {
     const [editSessionCount, setEditSessionCount] = useState(1);
     const [editSessionFee, setEditSessionFee] = useState(0);
     const [editSessionStatus, setEditSessionStatus] = useState('Paid');
+    const [editSessionPaymentMode, setEditSessionPaymentMode] = useState('UPI');
+    const [editSessionClinician, setEditSessionClinician] = useState('Dr. Swetha R. M. (PT)');
 
-    // 5. Receipt details
+    // 5. Receipt / GST Invoice modal details
     const [receiptPatientName, setReceiptPatientName] = useState('');
     const [receiptBillNo, setReceiptBillNo] = useState('');
     const [receiptIncludeGst, setReceiptIncludeGst] = useState(true);
     const [receiptCgstRate, setReceiptCgstRate] = useState(9);
     const [receiptSgstRate, setReceiptSgstRate] = useState(9);
-    const [receiptGstMode, setReceiptGstMode] = useState('exclusive'); // 'exclusive' | 'inclusive'
+    const [receiptGstMode, setReceiptGstMode] = useState('exclusive');
+    const [receiptPaymentMode, setReceiptPaymentMode] = useState('UPI');
+    const [receiptInvoiceDate, setReceiptInvoiceDate] = useState('');
+    const [receiptCustomItems, setReceiptCustomItems] = useState(null); // non-null when reprinting a saved invoice
+    const [receiptSavedFlag, setReceiptSavedFlag] = useState(false);
+    const [savingInvoice, setSavingInvoice] = useState(false);
 
-    // Load data from Supabase
-    const loadBillingData = async () => {
+    const loadBillingData = useCallback(async () => {
         try {
-            if (!supabase) throw new Error("Supabase client is not loaded.");
+            const cfg = await fetchClinicSettings();
+            setClinicSettings(cfg);
+            setSelClinician(cfg.clinicians?.[0] || 'Dr. Swetha R. M. (PT)');
+            setNewPatClinician(cfg.clinicians?.[0] || 'Dr. Swetha R. M. (PT)');
 
-            // 1. Custom Therapy Types
-            const { data: types, error: typeErr } = await supabase
-                .from('custom_therapy_types')
-                .select('type_name')
-                .order('type_name', { ascending: true });
-            
-            if (!typeErr && types && types.length > 0) {
-                setTherapyTypes(types.map(t => t.type_name));
+            if (!supabase) return;
+
+            const [
+                { data: types },
+                { data: pList },
+                { data: sList },
+                { data: invList }
+            ] = await Promise.all([
+                supabase.from('custom_therapy_types').select('type_name').order('type_name', { ascending: true }),
+                supabase.from('billing_patients').select('*').order('patient_name', { ascending: true }),
+                supabase.from('patient_sessions').select('*').order('session_date', { ascending: false }),
+                supabase.from('clinic_invoices').select('*').order('invoice_date', { ascending: false })
+            ]);
+
+            if (types && types.length > 0) {
+                const merged = new Set([
+                    ...types.map(t => t.type_name),
+                    ...(cfg.rate_card || []).map(r => r.therapy)
+                ]);
+                setTherapyTypes([...merged]);
             }
 
-            // 2. Patient Profile List
-            const { data: pList, error: pErr } = await supabase
-                .from('billing_patients')
-                .select('*')
-                .order('patient_name', { ascending: true });
-
-            const pRecords = pList || [];
-
-            // 3. Sessions Completed List
-            const { data: sList, error: sErr } = await supabase
-                .from('patient_sessions')
-                .select('*')
-                .order('session_date', { ascending: false });
-
-            const sRecords = (sList || []).map(r => ({
+            setPatients(pList || []);
+            setSessions((sList || []).map(r => ({
                 id: r.id,
                 date: r.session_date,
                 name: r.patient_name,
                 type: r.therapy_type,
-                sessions: r.sessions_count,
-                fee: r.fee_amount,
-                status: r.status
-            }));
-
-            setPatients(pRecords);
-            setSessions(sRecords);
-
+                sessions: Number(r.sessions_count || 1),
+                fee: Number(r.fee_amount || 0),
+                status: r.status,
+                payment_mode: r.payment_mode || 'UPI',
+                clinician_name: r.clinician_name || 'Dr. Swetha R. M. (PT)'
+            })));
+            setInvoices(invList || []);
         } catch (err) {
-            console.warn('Failed to load from Supabase, loading fallback placeholders.', err);
-            
-            // Generate fallback data
-            const localSessions = DEFAULT_BILLING_FALLBACK.map((r, idx) => ({ id: idx + 9000, ...r }));
-            const uniqueNames = [...new Set(localSessions.map(r => r.name))];
-            const localPatients = uniqueNames.map((name, idx) => ({
-                id: idx + 5000,
-                patient_name: name,
-                phone_number: '987654321' + (idx % 10),
-                start_date: '2026-07-01',
-                planned_sessions: 10
-            }));
-
-            setPatients(localPatients);
-            setSessions(localSessions);
+            console.warn('Failed to load billing data:', err);
         }
-    };
+    }, []);
 
     useEffect(() => {
         loadBillingData();
-    }, []);
+    }, [loadBillingData]);
 
-    useEffect(() => {
-        const handleOutsideClick = () => {
-            setActiveDropdown(null);
-        };
-        window.addEventListener('click', handleOutsideClick);
-        return () => window.removeEventListener('click', handleOutsideClick);
-    }, []);
-
-    // Filter sessions based on inputs
+    // Filter sessions
     const filteredSessions = sessions.filter(s => {
-        const matchesYear = sessionYear ? s.date.startsWith(sessionYear) : true;
-        const matchesMonth = sessionMonth ? s.date.substring(5, 7) === sessionMonth : true;
-        const matchesSearch = sessionSearch.trim() ? (
-            s.name.toLowerCase().includes(sessionSearch.toLowerCase()) ||
-            s.type.toLowerCase().includes(sessionSearch.toLowerCase())
-        ) : true;
+        const matchesYear = sessionYear ? (s.date || '').startsWith(sessionYear) : true;
+        const matchesMonth = sessionMonth ? (s.date || '').substring(5, 7) === sessionMonth : true;
+        const q = sessionSearch.trim().toLowerCase();
+        const matchesSearch = !q ||
+            (s.name || '').toLowerCase().includes(q) ||
+            (s.type || '').toLowerCase().includes(q) ||
+            (s.clinician_name || '').toLowerCase().includes(q);
         return matchesYear && matchesMonth && matchesSearch;
     });
 
-    // Generate patient aggregate details (sessions, balance, billed, paid)
+    // Filter saved invoices
+    const filteredInvoices = invoices.filter(inv => {
+        const matchesYear = invoiceYear ? (inv.invoice_date || '').startsWith(invoiceYear) : true;
+        const matchesMonth = invoiceMonth ? (inv.invoice_date || '').substring(5, 7) === invoiceMonth : true;
+        const q = invoiceSearch.trim().toLowerCase();
+        const matchesSearch = !q ||
+            (inv.patient_name || '').toLowerCase().includes(q) ||
+            (inv.bill_no || '').toLowerCase().includes(q);
+        return matchesYear && matchesMonth && matchesSearch;
+    });
+
+    // Global stats from filtered sessions
+    const totalSessions = filteredSessions.reduce((acc, s) => acc + s.sessions, 0);
+    const totalPaid = filteredSessions.filter(s => s.status === 'Paid').reduce((acc, s) => acc + s.fee, 0);
+    const totalPending = filteredSessions.filter(s => s.status !== 'Paid').reduce((acc, s) => acc + s.fee, 0);
+
+    // Patient aggregate details
     const patientAggregates = {};
     patients.forEach(p => {
         patientAggregates[p.patient_name] = {
@@ -173,6 +185,8 @@ export default function BillingTracker() {
             phone: p.phone_number || 'N/A',
             start: p.start_date || 'N/A',
             planned: p.planned_sessions || 10,
+            status: p.status || 'Active',
+            clinician: p.assigned_clinician || 'Dr. Swetha R. M. (PT)',
             sessions: 0,
             billed: 0,
             paid: 0,
@@ -180,7 +194,6 @@ export default function BillingTracker() {
         };
     });
 
-    // Populate aggregates from sessions logs
     sessions.forEach(s => {
         if (!patientAggregates[s.name]) {
             patientAggregates[s.name] = {
@@ -188,6 +201,8 @@ export default function BillingTracker() {
                 phone: 'N/A',
                 start: 'N/A',
                 planned: 10,
+                status: 'Active',
+                clinician: s.clinician_name || 'Dr. Swetha R. M. (PT)',
                 sessions: 0,
                 billed: 0,
                 paid: 0,
@@ -197,34 +212,11 @@ export default function BillingTracker() {
         const agg = patientAggregates[s.name];
         agg.sessions += s.sessions;
         agg.billed += s.fee;
-        if (s.status === 'Paid') {
-            agg.paid += s.fee;
-        } else {
-            agg.balance += s.fee;
-        }
+        if (s.status === 'Paid') agg.paid += s.fee;
+        else agg.balance += s.fee;
     });
 
-    // Calculate global statistics indicators (based on filtered sessions list)
-    useEffect(() => {
-        let totalSessionsCount = 0;
-        let totalPaidAmount = 0;
-        let totalPendingAmount = 0;
-
-        filteredSessions.forEach(s => {
-            totalSessionsCount += s.sessions;
-            if (s.status === 'Paid') {
-                totalPaidAmount += s.fee;
-            } else {
-                totalPendingAmount += s.fee;
-            }
-        });
-
-        setTotalSessions(totalSessionsCount);
-        setTotalPaid(totalPaidAmount);
-        setTotalPending(totalPendingAmount);
-    }, [filteredSessions]);
-
-    // Handle New Patient Register
+    // New Patient
     const openAddPatient = () => {
         setNewPatStart(new Date().toISOString().split('T')[0]);
         setIsAddPatientOpen(true);
@@ -236,35 +228,44 @@ export default function BillingTracker() {
             patient_name: newPatName.trim(),
             phone_number: newPatPhone.trim() || null,
             start_date: newPatStart,
-            planned_sessions: parseInt(newPatPlanned)
+            planned_sessions: parseInt(newPatPlanned, 10) || 10,
+            status: 'Active',
+            referral_source: newPatReferral,
+            assigned_clinician: newPatClinician
         };
-
         try {
-            if (supabase) {
-                const { error } = await supabase
-                    .from('billing_patients')
-                    .insert([payload]);
-                if (error) throw error;
-                await loadBillingData();
-            } else {
-                throw new Error("Supabase client is not loaded.");
-            }
+            if (!supabase) throw new Error('Supabase client is not loaded.');
+            const { error } = await supabase.from('billing_patients').insert([payload]);
+            if (error) throw error;
+            await loadBillingData();
         } catch (err) {
-            console.warn('Failed to insert in DB, logging locally.', err);
-            setPatients(prev => [...prev, { id: Date.now(), ...payload }]);
+            alert('Failed to register patient: ' + err.message);
+            return;
         }
-
         setIsAddPatientOpen(false);
         setNewPatName('');
         setNewPatPhone('');
     };
 
-    // Handle Log Session Form
-    const openAddSession = () => {
+    // New Session
+    const openAddSession = (preselectedPatient = '') => {
+        setSelPatient(preselectedPatient);
         setSelDate(new Date().toISOString().split('T')[0]);
         setCustomTherapy('');
         setSelTherapy('');
+        setSelCount(1);
+        setSelFee('');
+        setSelStatus('Paid');
+        setSelPaymentMode('UPI');
         setIsAddSessionOpen(true);
+    };
+
+    const handleTherapyChange = (val) => {
+        setSelTherapy(val);
+        const match = (clinicSettings.rate_card || []).find(r => r.therapy === val);
+        if (match && !selFee) {
+            setSelFee(String(match.fee * (parseInt(selCount, 10) || 1)));
+        }
     };
 
     const handleSaveNewSession = async (e) => {
@@ -273,7 +274,6 @@ export default function BillingTracker() {
             alert('Please select a patient first.');
             return;
         }
-
         let therapyName = selTherapy;
         if (selTherapy === 'ADD_CUSTOM_TYPE') {
             therapyName = customTherapy.trim();
@@ -281,53 +281,38 @@ export default function BillingTracker() {
                 alert('Please enter custom therapy name.');
                 return;
             }
-
-            // Insert dynamic custom type into db
             try {
-                if (supabase) {
-                    await supabase
-                        .from('custom_therapy_types')
-                        .insert([{ type_name: therapyName }]);
-                }
-            } catch (err) {
-                console.warn('Could not insert custom type:', err);
-            }
+                if (supabase) await supabase.from('custom_therapy_types').insert([{ type_name: therapyName }]);
+            } catch { /* ignore duplicate */ }
         }
 
         const payload = {
             patient_name: selPatient,
             therapy_type: therapyName,
-            sessions_count: parseInt(selCount),
-            fee_amount: parseInt(selFee),
+            sessions_count: parseInt(selCount, 10) || 1,
+            fee_amount: parseInt(selFee, 10) || 0,
             status: selStatus,
+            payment_mode: selPaymentMode,
+            clinician_name: selClinician,
             session_date: selDate
         };
 
         try {
-            if (supabase) {
-                const { error } = await supabase
-                    .from('patient_sessions')
-                    .insert([payload]);
-                if (error) throw error;
-                await loadBillingData();
-            } else {
-                throw new Error("Offline mode.");
-            }
+            if (!supabase) throw new Error('Supabase client not configured.');
+            const { error } = await supabase.from('patient_sessions').insert([payload]);
+            if (error) throw error;
+            await loadBillingData();
         } catch (err) {
-            console.warn('Could not insert session in DB, logging locally.', err);
-            setSessions(prev => [
-                { id: Date.now(), date: payload.session_date, name: payload.patient_name, type: payload.therapy_type, sessions: payload.sessions_count, fee: payload.fee_amount, status: payload.status },
-                ...prev
-            ]);
+            alert('Failed to save session: ' + err.message);
+            return;
         }
-
         setIsAddSessionOpen(false);
         setSelPatient('');
         setSelFee('');
         setSelCount(1);
     };
 
-    // Handle Edit Patient Profile Form
+    // Edit Patient
     const openEditPatient = (pat) => {
         setEditPatId(pat.id);
         setEditPatOldName(pat.name);
@@ -341,81 +326,47 @@ export default function BillingTracker() {
     const handleSaveEditPatient = async (e) => {
         e.preventDefault();
         try {
-            if (supabase && editPatId !== 'N/A' && !String(editPatId).includes('5000')) {
-                // Update profile
-                const { error: pErr } = await supabase
+            if (supabase && editPatId !== 'N/A') {
+                const { error } = await supabase
                     .from('billing_patients')
                     .update({
                         patient_name: editPatName.trim(),
                         phone_number: editPatPhone.trim() || null,
                         start_date: editPatStart,
-                        planned_sessions: parseInt(editPatPlanned)
+                        planned_sessions: parseInt(editPatPlanned, 10) || 10
                     })
                     .eq('id', editPatId);
-                
-                if (pErr) throw pErr;
+                if (error) throw error;
 
-                // Cascade changes to session logs matching old name
-                if (editPatOldName !== editPatName) {
+                if (editPatOldName !== editPatName.trim()) {
                     await supabase
                         .from('patient_sessions')
                         .update({ patient_name: editPatName.trim() })
                         .eq('patient_name', editPatOldName);
                 }
                 await loadBillingData();
-            } else {
-                throw new Error("Offline mode.");
             }
         } catch (err) {
-            console.warn('Updating locally due to offline state.', err);
-            setPatients(prev => prev.map(p => 
-                (p.id === editPatId || p.patient_name === editPatOldName) ? {
-                    ...p,
-                    patient_name: editPatName.trim(),
-                    phone_number: editPatPhone.trim(),
-                    start_date: editPatStart,
-                    planned_sessions: parseInt(editPatPlanned)
-                } : p
-            ));
-            if (editPatOldName !== editPatName) {
-                setSessions(prev => prev.map(s => 
-                    s.name === editPatOldName ? { ...s, name: editPatName.trim() } : s
-                ));
-            }
+            alert('Failed to update patient: ' + err.message);
         }
-
         setIsEditPatientOpen(false);
     };
 
-    // Handle Delete Patient Profile
     const handleDeletePatient = async (patientId, name) => {
         if (!confirm(`Are you sure you want to delete patient "${name}"? This will also permanently delete all of their logged treatment sessions.`)) return;
-
         try {
-            if (supabase && patientId !== 'N/A' && !String(patientId).includes('5000')) {
-                const { error: pErr } = await supabase
-                    .from('billing_patients')
-                    .delete()
-                    .eq('id', patientId);
-                if (pErr) throw pErr;
-
-                await supabase
-                    .from('patient_sessions')
-                    .delete()
-                    .eq('patient_name', name);
-                
+            if (supabase && patientId !== 'N/A') {
+                const { error } = await supabase.from('billing_patients').delete().eq('id', patientId);
+                if (error) throw error;
+                await supabase.from('patient_sessions').delete().eq('patient_name', name);
                 await loadBillingData();
-            } else {
-                throw new Error("Offline mode.");
             }
         } catch (err) {
-            console.warn('Removing patient locally.', err);
-            setPatients(prev => prev.filter(p => p.id !== patientId && p.patient_name !== name));
-            setSessions(prev => prev.filter(s => s.name !== name));
+            alert('Delete failed: ' + err.message);
         }
     };
 
-    // Handle Edit Session Log Form
+    // Edit Session
     const openEditSession = (s) => {
         setEditSessionId(s.id);
         setEditSessionName(s.name);
@@ -424,87 +375,99 @@ export default function BillingTracker() {
         setEditSessionCount(s.sessions);
         setEditSessionFee(s.fee);
         setEditSessionStatus(s.status);
+        setEditSessionPaymentMode(s.payment_mode || 'UPI');
+        setEditSessionClinician(s.clinician_name || 'Dr. Swetha R. M. (PT)');
         setIsEditSessionOpen(true);
     };
 
     const handleSaveEditSession = async (e) => {
         e.preventDefault();
         try {
-            if (supabase && !String(editSessionId).includes('9000')) {
+            if (supabase) {
                 const { error } = await supabase
                     .from('patient_sessions')
                     .update({
                         session_date: editSessionDate,
                         therapy_type: editSessionType,
-                        sessions_count: parseInt(editSessionCount),
-                        fee_amount: parseInt(editSessionFee),
-                        status: editSessionStatus
+                        sessions_count: parseInt(editSessionCount, 10) || 1,
+                        fee_amount: parseInt(editSessionFee, 10) || 0,
+                        status: editSessionStatus,
+                        payment_mode: editSessionPaymentMode,
+                        clinician_name: editSessionClinician
                     })
                     .eq('id', editSessionId);
                 if (error) throw error;
                 await loadBillingData();
-            } else {
-                throw new Error("Offline mode.");
             }
         } catch (err) {
-            console.warn('Updating session locally.', err);
-            setSessions(prev => prev.map(s => 
-                String(s.id) === String(editSessionId) ? {
-                    ...s,
-                    date: editSessionDate,
-                    type: editSessionType,
-                    sessions: parseInt(editSessionCount),
-                    fee: parseInt(editSessionFee),
-                    status: editSessionStatus
-                } : s
-            ));
+            alert('Failed to update session: ' + err.message);
         }
-
         setIsEditSessionOpen(false);
     };
 
-    // Handle Delete Session Log
     const handleDeleteSession = async (sessionId) => {
-        if (!confirm('Are you sure you want to delete this session log record? This action is permanent.')) return;
-
+        if (!confirm('Are you sure you want to delete this session log record?')) return;
         try {
-            if (supabase && !String(sessionId).includes('9000')) {
-                const { error } = await supabase
-                    .from('patient_sessions')
-                    .delete()
-                    .eq('id', sessionId);
+            if (supabase) {
+                const { error } = await supabase.from('patient_sessions').delete().eq('id', sessionId);
                 if (error) throw error;
                 await loadBillingData();
-            } else {
-                throw new Error("Offline mode.");
             }
         } catch (err) {
-            console.warn('Deleting session locally.', err);
-            setSessions(prev => prev.filter(s => String(s.id) !== String(sessionId)));
+            alert('Delete failed: ' + err.message);
         }
     };
 
-    // Open Printable Receipt Modal
+    // Open New Printable GST Receipt Modal for a Patient
     const openReceipt = (patientName) => {
         setReceiptPatientName(patientName);
-        const todayTag = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-        setReceiptBillNo(`PY-${todayTag}-001`);
+        setReceiptBillNo(formatBillNumber(clinicSettings.invoice_prefix, clinicSettings.next_invoice_seq));
+        setReceiptIncludeGst(true);
+        setReceiptCgstRate(clinicSettings.default_cgst ?? 9);
+        setReceiptSgstRate(clinicSettings.default_sgst ?? 9);
+        setReceiptGstMode('exclusive');
+        setReceiptPaymentMode('UPI');
+        setReceiptInvoiceDate(new Date().toISOString().split('T')[0]);
+        setReceiptCustomItems(null);
+        setReceiptSavedFlag(false);
         setIsReceiptOpen(true);
+    };
+
+    // Open Saved Historical Invoice for Re-printing
+    const openSavedInvoice = (inv) => {
+        setReceiptPatientName(inv.patient_name);
+        setReceiptBillNo(inv.bill_no);
+        setReceiptIncludeGst(!!inv.include_gst);
+        setReceiptCgstRate(Number(inv.cgst_rate ?? 9));
+        setReceiptSgstRate(Number(inv.sgst_rate ?? 9));
+        setReceiptGstMode(inv.gst_mode || 'exclusive');
+        setReceiptPaymentMode(inv.payment_mode || 'UPI');
+        setReceiptInvoiceDate(inv.invoice_date || new Date().toISOString().split('T')[0]);
+        setReceiptCustomItems(Array.isArray(inv.items_json) ? inv.items_json : []);
+        setReceiptSavedFlag(true);
+        setIsReceiptOpen(true);
+    };
+
+    const handleDeleteInvoice = async (invId) => {
+        if (!confirm('Delete this saved invoice from the ledger?')) return;
+        if (!supabase) return;
+        await supabase.from('clinic_invoices').delete().eq('id', invId);
+        await loadBillingData();
     };
 
     // Receipt calculated fields
     const receiptPatient = patients.find(p => p.patient_name === receiptPatientName);
-    const receiptSessions = sessions.filter(s => s.name === receiptPatientName);
-    
+    const receiptSessions = receiptCustomItems !== null
+        ? receiptCustomItems
+        : sessions.filter(s => s.name === receiptPatientName);
+
     let receiptDoneCount = 0;
     let receiptTotalCost = 0;
     let receiptTotalPaid = 0;
     receiptSessions.forEach(s => {
-        receiptDoneCount += s.sessions;
-        receiptTotalCost += s.fee;
-        if (s.status === 'Paid') {
-            receiptTotalPaid += s.fee;
-        }
+        receiptDoneCount += Number(s.sessions || 1);
+        receiptTotalCost += Number(s.fee || 0);
+        if (s.status === 'Paid') receiptTotalPaid += Number(s.fee || 0);
     });
 
     const cgstPct = receiptIncludeGst ? Math.max(0, parseFloat(receiptCgstRate) || 0) : 0;
@@ -533,36 +496,93 @@ export default function BillingTracker() {
         maximumFractionDigits: 2
     });
 
-    // Export Billing sessions logs to CSV
+    const handleSaveInvoiceToLedger = async () => {
+        if (!supabase || !receiptBillNo.trim()) {
+            alert('Please enter a valid Bill Number before saving.');
+            return;
+        }
+        setSavingInvoice(true);
+        try {
+            const payload = {
+                bill_no: receiptBillNo.trim(),
+                invoice_date: receiptInvoiceDate || new Date().toISOString().split('T')[0],
+                patient_name: receiptPatientName,
+                phone_number: receiptPatient?.phone_number || null,
+                include_gst: receiptIncludeGst,
+                cgst_rate: cgstPct,
+                sgst_rate: sgstPct,
+                gst_mode: receiptGstMode,
+                taxable_subtotal: Number(receiptTaxableSubtotal.toFixed(2)),
+                cgst_amount: Number(receiptCgstAmount.toFixed(2)),
+                sgst_amount: Number(receiptSgstAmount.toFixed(2)),
+                grand_total: Number(receiptGrandTotal.toFixed(2)),
+                paid_amount: Number(receiptPaidWithGst.toFixed(2)),
+                balance_due: Number(receiptBalance.toFixed(2)),
+                payment_mode: receiptPaymentMode,
+                clinician_name: receiptPatient?.assigned_clinician || clinicSettings.clinicians?.[0] || 'Dr. Swetha R. M. (PT)',
+                items_json: receiptSessions
+            };
+
+            const { error } = await supabase
+                .from('clinic_invoices')
+                .upsert([payload], { onConflict: 'bill_no' });
+            if (error) throw error;
+
+            // Advance sequence number if this was a newly issued bill matching the auto-generated sequence
+            const autoTag = formatBillNumber(clinicSettings.invoice_prefix, clinicSettings.next_invoice_seq);
+            if (!receiptSavedFlag && receiptBillNo.trim() === autoTag) {
+                await incrementInvoiceSequence(clinicSettings.next_invoice_seq);
+            }
+
+            setReceiptSavedFlag(true);
+            await loadBillingData();
+            alert(`Invoice ${payload.bill_no} saved to the GST Ledger!`);
+        } catch (err) {
+            alert('Failed to save invoice: ' + (err.message || 'Unknown error'));
+        } finally {
+            setSavingInvoice(false);
+        }
+    };
+
+    // Export Sessions CSV
     const exportBillingCSV = () => {
         if (filteredSessions.length === 0) {
             alert('No records available to export for selected dates.');
             return;
         }
+        const headers = ['Date', 'Patient Name', 'Therapy Type', 'Clinician', 'Sessions', 'Fee Amount (INR)', 'Payment Mode', 'Status'];
+        const rows = [headers, ...filteredSessions.map(s => [s.date, s.name, s.type, s.clinician_name, s.sessions, s.fee, s.payment_mode, s.status])];
+        downloadCSV(rows, `Physiyoga_Sessions_${sessionYear || 'All'}_${sessionMonth || 'All'}.csv`);
+    };
 
-        const headers = ['Date', 'Patient Name', 'Therapy Type', 'Sessions Completed', 'Fee Amount (INR)', 'Payment Status'];
-        const rows = [headers];
+    // Export Monthly GST Ledger CSV for CA Filing
+    const exportGSTLedgerCSV = () => {
+        if (filteredInvoices.length === 0) {
+            alert('No saved invoices available for selected dates.');
+            return;
+        }
+        const headers = [
+            'Bill No', 'Invoice Date', 'Patient Name', 'Phone', 'Payment Mode',
+            'GST Applied', 'Taxable Value (INR)', 'CGST %', 'CGST Amt (INR)',
+            'SGST %', 'SGST Amt (INR)', 'Grand Total (INR)', 'Paid (INR)', 'Balance Due (INR)'
+        ];
+        const rows = [
+            headers,
+            ...filteredInvoices.map(inv => [
+                inv.bill_no, inv.invoice_date, inv.patient_name, inv.phone_number || '', inv.payment_mode || 'UPI',
+                inv.include_gst ? 'Yes' : 'No', inv.taxable_subtotal, inv.cgst_rate, inv.cgst_amount,
+                inv.sgst_rate, inv.sgst_amount, inv.grand_total, inv.paid_amount, inv.balance_due
+            ])
+        ];
+        downloadCSV(rows, `Physiyoga_GST_Report_${invoiceYear || 'All'}_${invoiceMonth || 'All'}.csv`);
+    };
 
-        filteredSessions.forEach(s => {
-            rows.push([
-                s.date,
-                s.name,
-                s.type,
-                s.sessions,
-                s.fee,
-                s.status
-            ]);
-        });
-
-        const csvContent = "data:text/csv;charset=utf-8," 
-            + rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
-        
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement("a");
-        const y = sessionYear || 'AllYears';
-        const m = sessionMonth || 'AllMonths';
-        link.setAttribute("href", encodedUri);
-        link.setAttribute("download", `Physiyoga_Billing_${y}_${m}.csv`);
+    const downloadCSV = (rows, filename) => {
+        const csvContent = 'data:text/csv;charset=utf-8,' +
+            rows.map(r => r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+        const link = document.createElement('a');
+        link.setAttribute('href', encodeURI(csvContent));
+        link.setAttribute('download', filename);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -573,27 +593,26 @@ export default function BillingTracker() {
             alert('Cannot share: Patient phone number is not registered.');
             return;
         }
-        const portalUrl = `${window.location.origin}/dashboard/patient/${phone}`;
+        const portalUrl = `${window.location.origin}/dashboard/patient/${encodeURIComponent(phone)}`;
         navigator.clipboard.writeText(portalUrl)
             .then(() => alert(`Patient portal link copied to clipboard:\n${portalUrl}`))
-            .catch(err => {
-                console.error('Failed to copy link:', err);
-                alert(`Patient Portal Link: ${portalUrl}`);
-            });
+            .catch(() => prompt('Patient Portal Link:', portalUrl));
     };
+
+    const clinicians = clinicSettings.clinicians || ['Dr. Swetha R. M. (PT)'];
 
     return (
         <div>
             <div className="section-header">
                 <div className="section-title">
-                    <h1>Sessions & Payments Tracker</h1>
-                    <p>Log clinical sessions, track treatments completed, and record outstanding bills.</p>
+                    <h1>Sessions, Billing &amp; GST Ledger</h1>
+                    <p>Manage patients, log treatments, issue GST tax invoices, and export monthly CA reports.</p>
                 </div>
-                <div style={{ display: 'flex', gap: '10px' }}>
-                    <button className="btn-action btn-action-primary" onClick={openAddPatient} style={{ backgroundColor: 'var(--accent)' }}>
-                        <span>+</span> Register New Patient
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <button type="button" className="btn-action btn-action-primary" onClick={openAddPatient} style={{ backgroundColor: 'var(--accent)' }}>
+                        <span>+</span> Register Patient
                     </button>
-                    <button className="btn-action btn-action-primary" onClick={openAddSession}>
+                    <button type="button" className="btn-action btn-action-primary" onClick={() => openAddSession('')}>
                         <span>+</span> Log Session / Payment
                     </button>
                 </div>
@@ -607,27 +626,28 @@ export default function BillingTracker() {
                 </div>
                 <div className="stat-card">
                     <div className="stat-label">Total Cash Collected</div>
-                    <div className="stat-value teal">₹{totalPaid.toLocaleString()}</div>
+                    <div className="stat-value teal">₹{totalPaid.toLocaleString('en-IN')}</div>
                 </div>
                 <div className="stat-card">
                     <div className="stat-label">Pending Invoiced Bills</div>
-                    <div className="stat-value gold">₹{totalPending.toLocaleString()}</div>
+                    <div className="stat-value gold">₹{totalPending.toLocaleString('en-IN')}</div>
+                </div>
+                <div className="stat-card">
+                    <div className="stat-label">Saved GST Invoices</div>
+                    <div className="stat-value" style={{ color: 'var(--secondary)' }}>{invoices.length}</div>
                 </div>
             </div>
 
             {/* Subtab Navigation */}
-            <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-                <button 
-                    className={subtab === 'patients' ? 'btn-action btn-action-primary' : 'btn-action btn-action-outline'} 
-                    onClick={() => setSubtab('patients')}
-                >
-                    Patients Overview
+            <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
+                <button type="button" className={subtab === 'patients' ? 'btn-action btn-action-primary' : 'btn-action btn-action-outline'} onClick={() => setSubtab('patients')}>
+                    👥 Patients Overview
                 </button>
-                <button 
-                    className={subtab === 'sessions' ? 'btn-action btn-action-primary' : 'btn-action btn-action-outline'} 
-                    onClick={() => setSubtab('sessions')}
-                >
-                    All Sessions Logs
+                <button type="button" className={subtab === 'sessions' ? 'btn-action btn-action-primary' : 'btn-action btn-action-outline'} onClick={() => setSubtab('sessions')}>
+                    📋 All Sessions Logs
+                </button>
+                <button type="button" className={subtab === 'invoices' ? 'btn-action btn-action-primary' : 'btn-action btn-action-outline'} onClick={() => setSubtab('invoices')}>
+                    🧾 Saved Invoices &amp; GST Ledger ({invoices.length})
                 </button>
             </div>
 
@@ -635,11 +655,11 @@ export default function BillingTracker() {
             {subtab === 'patients' && (
                 <div className="admin-card">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', borderBottom: '1.5px solid var(--gray-light)', paddingBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
-                        <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px' }}>Patient Billing Directory</h3>
-                        <input 
-                            type="text" 
-                            className="search-input" 
-                            placeholder="Search patients..." 
+                        <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px' }}>Patient CRM &amp; Billing Directory</h3>
+                        <input
+                            type="text"
+                            className="search-input"
+                            placeholder="Search patients..."
                             value={patientSearch}
                             onChange={e => setPatientSearch(e.target.value)}
                         />
@@ -649,12 +669,12 @@ export default function BillingTracker() {
                             <thead>
                                 <tr>
                                     <th>Patient Name</th>
-                                    <th>Phone Number</th>
-                                    <th>Start Date</th>
-                                    <th style={{ textAlign: 'center' }}>Sessions (Done/Plan)</th>
-                                    <th>Total Billed</th>
-                                    <th>Total Paid</th>
-                                    <th>Balance Due</th>
+                                    <th>Status</th>
+                                    <th>Phone</th>
+                                    <th style={{ textAlign: 'center' }}>Sessions</th>
+                                    <th>Billed</th>
+                                    <th>Paid</th>
+                                    <th>Balance</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
@@ -665,76 +685,61 @@ export default function BillingTracker() {
                                         const agg = patientAggregates[name];
                                         return (
                                             <tr key={name}>
-                                                <td style={{ fontWeight: 700, color: 'var(--secondary)' }}>{name}</td>
-                                                <td>{agg.phone}</td>
-                                                <td>{agg.start}</td>
-                                                <td style={{ textAlign: 'center', fontWeight: 700 }}>{agg.sessions} / {agg.planned}</td>
-                                                <td style={{ fontWeight: 600 }}>₹{agg.billed.toLocaleString()}</td>
-                                                <td style={{ fontWeight: 700, color: '#15803d' }}>₹{agg.paid.toLocaleString()}</td>
-                                                <td style={{ fontWeight: 700, color: agg.balance > 0 ? '#ef4444' : 'var(--secondary)' }}>
-                                                    ₹{agg.balance.toLocaleString()}
+                                                <td>
+                                                    <span
+                                                        style={{ fontWeight: 700, color: 'var(--secondary)', cursor: onOpenPatient ? 'pointer' : 'default', textDecoration: onOpenPatient ? 'underline' : 'none' }}
+                                                        onClick={() => onOpenPatient && onOpenPatient(name)}
+                                                        title="Open Patient 360° Profile"
+                                                    >
+                                                        {name}
+                                                    </span>
+                                                    <div style={{ fontSize: '11px', color: 'var(--gray)' }}>{agg.clinician}</div>
                                                 </td>
-                                                <td style={{ display: 'flex', gap: '8px', alignItems: 'center', minWidth: '220px' }}>
-                                                     <button 
-                                                         title="Add Session" 
-                                                         onClick={() => { openAddSession(); setSelPatient(name); }}
-                                                         style={{ background: 'rgba(20, 184, 166, 0.08)', border: 'none', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '13px', cursor: 'pointer', transition: 'all 0.2s' }}
-                                                     >
-                                                         ➕
-                                                     </button>
-                                                     <button 
-                                                         title="View Receipt" 
-                                                         onClick={() => openReceipt(name)}
-                                                         style={{ background: 'rgba(15, 23, 42, 0.04)', border: 'none', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '13px', cursor: 'pointer', transition: 'all 0.2s' }}
-                                                     >
-                                                         🧾
-                                                     </button>
-                                                     <button 
-                                                         title="Copy Patient Share Link" 
-                                                         onClick={() => handleSharePortal(agg.phone)}
-                                                         style={{ background: 'rgba(20, 184, 166, 0.08)', border: 'none', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '13px', cursor: 'pointer', transition: 'all 0.2s', color: 'var(--accent)' }}
-                                                     >
-                                                         🔗
-                                                     </button>
-                                                     <button 
-                                                         title="View Journey Profile" 
-                                                         onClick={() => {
-                                                             if (agg.phone && agg.phone !== 'N/A') {
-                                                                 window.open(`/dashboard/patient/${agg.phone}`, '_blank');
-                                                             } else {
-                                                                 alert('Cannot view: Patient phone number is not registered.');
-                                                             }
-                                                         }}
-                                                         style={{ background: 'rgba(59, 130, 246, 0.08)', border: 'none', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '13px', cursor: 'pointer', transition: 'all 0.2s' }}
-                                                     >
-                                                         👁️
-                                                     </button>
-                                                     <button 
-                                                         title="Edit Profile" 
-                                                         onClick={() => openEditPatient({ id: agg.id, name, phone: agg.phone, start: agg.start, planned: agg.planned })}
-                                                         style={{ background: 'none', border: 'none', width: '28px', height: '28px', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '13px', cursor: 'pointer', color: 'var(--primary)' }}
-                                                     >
-                                                         ✏️
-                                                     </button>
-                                                     <button 
-                                                         title="Delete Patient" 
-                                                         onClick={() => handleDeletePatient(agg.id, name)}
-                                                         style={{ background: 'none', border: 'none', width: '28px', height: '28px', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '13px', cursor: 'pointer', color: '#EF4444' }}
-                                                     >
-                                                         ❌
-                                                     </button>
+                                                <td>
+                                                    <span className={`file-badge ${agg.status === 'Active' ? 'badge-teal' : agg.status === 'Discharged' ? '' : 'badge-gold'}`}>
+                                                        {agg.status}
+                                                    </span>
+                                                </td>
+                                                <td>{agg.phone}</td>
+                                                <td style={{ textAlign: 'center', fontWeight: 700 }}>{agg.sessions} / {agg.planned}</td>
+                                                <td style={{ fontWeight: 600 }}>₹{agg.billed.toLocaleString('en-IN')}</td>
+                                                <td style={{ fontWeight: 700, color: '#15803d' }}>₹{agg.paid.toLocaleString('en-IN')}</td>
+                                                <td style={{ fontWeight: 700, color: agg.balance > 0 ? '#ef4444' : 'var(--secondary)' }}>
+                                                    ₹{agg.balance.toLocaleString('en-IN')}
+                                                </td>
+                                                <td style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap', minWidth: '250px' }}>
+                                                    {onOpenPatient && (
+                                                        <button type="button" title="Open Patient 360° & Home Exercises" onClick={() => onOpenPatient(name)} className="btn-action btn-action-teal" style={{ padding: '5px 8px', fontSize: '11px' }}>
+                                                            👤 360°
+                                                        </button>
+                                                    )}
+                                                    <button type="button" title="Log Session" onClick={() => openAddSession(name)} style={{ background: 'rgba(20, 184, 166, 0.1)', border: 'none', width: '30px', height: '30px', borderRadius: '50%', cursor: 'pointer' }}>➕</button>
+                                                    <button type="button" title="Generate GST Invoice / Receipt" onClick={() => openReceipt(name)} style={{ background: 'rgba(15, 23, 42, 0.06)', border: 'none', width: '30px', height: '30px', borderRadius: '50%', cursor: 'pointer' }}>🧾</button>
+                                                    <button
+                                                        type="button"
+                                                        title={agg.balance > 0 ? 'Send WhatsApp Payment Reminder' : 'Send Patient Portal via WhatsApp'}
+                                                        onClick={() => agg.balance > 0
+                                                            ? sendPaymentReminder({ phone: agg.phone, name, balance: agg.balance, templates: clinicSettings.whatsapp_templates })
+                                                            : sendPortalLink({ phone: agg.phone, name, templates: clinicSettings.whatsapp_templates })
+                                                        }
+                                                        style={{ background: '#dcfce7', border: 'none', width: '30px', height: '30px', borderRadius: '50%', cursor: 'pointer' }}
+                                                    >
+                                                        💬
+                                                    </button>
+                                                    <button type="button" title="Copy Patient Portal Link" onClick={() => handleSharePortal(agg.phone)} style={{ background: 'rgba(59, 130, 246, 0.1)', border: 'none', width: '30px', height: '30px', borderRadius: '50%', cursor: 'pointer' }}>🔗</button>
+                                                    <button type="button" title="Edit Patient" onClick={() => openEditPatient({ id: agg.id, name, phone: agg.phone, start: agg.start, planned: agg.planned })} style={{ background: 'none', border: 'none', width: '26px', height: '26px', cursor: 'pointer' }}>✏️</button>
+                                                    <button type="button" title="Delete Patient" onClick={() => handleDeletePatient(agg.id, name)} style={{ background: 'none', border: 'none', width: '26px', height: '26px', cursor: 'pointer' }}>❌</button>
                                                 </td>
                                             </tr>
                                         );
-                                    })
-                                }
+                                    })}
                             </tbody>
                         </table>
                     </div>
                 </div>
             )}
 
-            {/* Panel 2: Sessions completed list */}
+            {/* Panel 2: Sessions Logs */}
             {subtab === 'sessions' && (
                 <div className="admin-card">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', borderBottom: '1.5px solid var(--gray-light)', paddingBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
@@ -742,33 +747,18 @@ export default function BillingTracker() {
                         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                             <select className="search-input" style={{ padding: '10px', width: '105px', minWidth: 'auto' }} value={sessionYear} onChange={e => setSessionYear(e.target.value)}>
                                 <option value="">All Years</option>
+                                <option value="2027">2027</option>
                                 <option value="2026">2026</option>
                                 <option value="2025">2025</option>
-                                <option value="2024">2024</option>
                             </select>
                             <select className="search-input" style={{ padding: '10px', width: '125px', minWidth: 'auto' }} value={sessionMonth} onChange={e => setSessionMonth(e.target.value)}>
                                 <option value="">All Months</option>
-                                <option value="01">January</option>
-                                <option value="02">February</option>
-                                <option value="03">March</option>
-                                <option value="04">April</option>
-                                <option value="05">May</option>
-                                <option value="06">June</option>
-                                <option value="07">July</option>
-                                <option value="08">August</option>
-                                <option value="09">September</option>
-                                <option value="10">October</option>
-                                <option value="11">November</option>
-                                <option value="12">December</option>
+                                {['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m, idx) => (
+                                    <option key={m} value={m}>{new Date(2026, idx, 1).toLocaleString('default', { month: 'long' })}</option>
+                                ))}
                             </select>
-                            <input 
-                                type="text" 
-                                className="search-input" 
-                                placeholder="Search sessions..." 
-                                value={sessionSearch}
-                                onChange={e => setSessionSearch(e.target.value)}
-                            />
-                            <button className="btn-action btn-action-outline" onClick={exportBillingCSV}>
+                            <input type="text" className="search-input" placeholder="Search sessions..." value={sessionSearch} onChange={e => setSessionSearch(e.target.value)} />
+                            <button type="button" className="btn-action btn-action-outline" onClick={exportBillingCSV}>
                                 <span>📥</span> Export CSV
                             </button>
                         </div>
@@ -779,35 +769,109 @@ export default function BillingTracker() {
                             <thead>
                                 <tr>
                                     <th>Date</th>
-                                    <th>Patient Name</th>
-                                    <th>Therapy Type</th>
-                                    <th style={{ textAlign: 'center' }}>Sessions Count</th>
-                                    <th>Fee Amount</th>
-                                    <th>Billed Status</th>
+                                    <th>Patient</th>
+                                    <th>Therapy &amp; Clinician</th>
+                                    <th style={{ textAlign: 'center' }}>Sessions</th>
+                                    <th>Fee</th>
+                                    <th>Mode</th>
+                                    <th>Status</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredSessions.map(s => {
-                                    const statusLabel = s.status === 'Paid' ?
-                                        <span style={{ color: '#15803d', background: '#f0fdfa', padding: '3px 6px', borderRadius: '4px', fontWeight: 600, fontSize: '11px' }}>Paid</span> :
-                                        <span style={{ color: '#b45309', background: '#fff7ed', padding: '3px 6px', borderRadius: '4px', fontWeight: 600, fontSize: '11px' }}>Pending</span>;
+                                {filteredSessions.map(s => (
+                                    <tr key={s.id}>
+                                        <td style={{ fontWeight: 600 }}>{s.date}</td>
+                                        <td style={{ fontWeight: 700 }}>{s.name}</td>
+                                        <td>
+                                            <div>{s.type}</div>
+                                            <div style={{ fontSize: '11px', color: 'var(--gray)' }}>{s.clinician_name}</div>
+                                        </td>
+                                        <td style={{ textAlign: 'center', fontWeight: 600 }}>{s.sessions}</td>
+                                        <td style={{ fontWeight: 700, color: 'var(--secondary)' }}>₹{s.fee.toLocaleString('en-IN')}</td>
+                                        <td><span className="file-badge">{s.payment_mode}</span></td>
+                                        <td>
+                                            <span style={{ color: s.status === 'Paid' ? '#15803d' : '#b45309', background: s.status === 'Paid' ? '#f0fdfa' : '#fff7ed', padding: '3px 7px', borderRadius: '4px', fontWeight: 600, fontSize: '11px' }}>
+                                                {s.status}
+                                            </span>
+                                        </td>
+                                        <td style={{ display: 'flex', gap: '6px' }}>
+                                            <button type="button" className="btn-action btn-action-teal" style={{ padding: '5px 10px', fontSize: '12px' }} onClick={() => openEditSession(s)}>Edit</button>
+                                            <button type="button" className="btn-action" style={{ padding: '5px 8px', fontSize: '12px', color: '#ef4444', background: 'none' }} onClick={() => handleDeleteSession(s.id)}>Delete</button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
 
-                                    return (
-                                        <tr key={s.id}>
-                                            <td style={{ fontWeight: 600 }}>{s.date}</td>
-                                            <td style={{ fontWeight: 700 }}>{s.name}</td>
-                                            <td>{s.type}</td>
-                                            <td style={{ textAlign: 'center', fontWeight: 600 }}>{s.sessions}</td>
-                                            <td style={{ fontWeight: 700, color: 'var(--secondary)' }}>₹{s.fee.toLocaleString()}</td>
-                                            <td>{statusLabel}</td>
-                                            <td>
-                                                <button className="btn-action btn-action-teal" onClick={() => openEditSession(s)}>Edit</button>
-                                                <button className="btn-action" style={{ color: '#ef4444', background: 'none' }} onClick={() => handleDeleteSession(s.id)}>Delete</button>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
+            {/* Panel 3: Saved GST Invoices Ledger */}
+            {subtab === 'invoices' && (
+                <div className="admin-card">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', borderBottom: '1.5px solid var(--gray-light)', paddingBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+                        <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px' }}>Saved GST Invoice Ledger</h3>
+                        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                            <select className="search-input" style={{ padding: '10px', width: '105px', minWidth: 'auto' }} value={invoiceYear} onChange={e => setInvoiceYear(e.target.value)}>
+                                <option value="">All Years</option>
+                                <option value="2027">2027</option>
+                                <option value="2026">2026</option>
+                                <option value="2025">2025</option>
+                            </select>
+                            <select className="search-input" style={{ padding: '10px', width: '125px', minWidth: 'auto' }} value={invoiceMonth} onChange={e => setInvoiceMonth(e.target.value)}>
+                                <option value="">All Months</option>
+                                {['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m, idx) => (
+                                    <option key={m} value={m}>{new Date(2026, idx, 1).toLocaleString('default', { month: 'long' })}</option>
+                                ))}
+                            </select>
+                            <input type="text" className="search-input" placeholder="Search bill no or patient..." value={invoiceSearch} onChange={e => setInvoiceSearch(e.target.value)} />
+                            <button type="button" className="btn-action btn-action-primary" onClick={exportGSTLedgerCSV}>
+                                <span>📥</span> Export CA GST CSV
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="table-responsive">
+                        <table className="admin-table" style={{ fontSize: '13px' }}>
+                            <thead>
+                                <tr>
+                                    <th>Bill No</th>
+                                    <th>Date</th>
+                                    <th>Patient</th>
+                                    <th>Mode</th>
+                                    <th>Taxable</th>
+                                    <th>CGST + SGST</th>
+                                    <th>Grand Total</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filteredInvoices.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="8" style={{ textAlign: 'center', color: 'var(--gray)', padding: '26px' }}>
+                                            No saved invoices yet. Open any patient&apos;s receipt (🧾) and click <strong>Save to Ledger</strong> to archive bills here.
+                                        </td>
+                                    </tr>
+                                ) : filteredInvoices.map(inv => (
+                                    <tr key={inv.id}>
+                                        <td style={{ fontWeight: 700, color: 'var(--secondary)' }}>{inv.bill_no}</td>
+                                        <td>{inv.invoice_date}</td>
+                                        <td style={{ fontWeight: 600 }}>{inv.patient_name}</td>
+                                        <td><span className="file-badge">{inv.payment_mode || 'UPI'}</span></td>
+                                        <td>₹{formatINR(inv.taxable_subtotal)}</td>
+                                        <td>
+                                            {inv.include_gst
+                                                ? `₹${formatINR(Number(inv.cgst_amount || 0) + Number(inv.sgst_amount || 0))} (${inv.cgst_rate}%+${inv.sgst_rate}%)`
+                                                : <span style={{ color: 'var(--gray)' }}>No GST</span>}
+                                        </td>
+                                        <td style={{ fontWeight: 700 }}>₹{formatINR(inv.grand_total)}</td>
+                                        <td style={{ display: 'flex', gap: '6px' }}>
+                                            <button type="button" className="btn-action btn-action-teal" style={{ padding: '5px 10px', fontSize: '12px' }} onClick={() => openSavedInvoice(inv)}>🖨 Reprint</button>
+                                            <button type="button" className="btn-action" style={{ padding: '5px 8px', fontSize: '12px', color: '#ef4444', background: 'none' }} onClick={() => handleDeleteInvoice(inv.id)}>Delete</button>
+                                        </td>
+                                    </tr>
+                                ))}
                             </tbody>
                         </table>
                     </div>
@@ -817,8 +881,8 @@ export default function BillingTracker() {
             {/* Modal: Register Patient */}
             {isAddPatientOpen && (
                 <div className="modal active">
-                    <div className="modal-content" style={{ maxWidth: '500px' }}>
-                        <button className="close-modal" onClick={() => setIsAddPatientOpen(false)}>&times;</button>
+                    <div className="modal-content" style={{ maxWidth: '520px' }}>
+                        <button type="button" className="close-modal" onClick={() => setIsAddPatientOpen(false)}>&times;</button>
                         <h3 className="modal-title">Register New Patient</h3>
                         <form onSubmit={handleSaveNewPatient}>
                             <div className="form-group">
@@ -829,14 +893,28 @@ export default function BillingTracker() {
                                 <label>Phone Number (Optional)</label>
                                 <input type="tel" className="search-input" style={{ width: '100%' }} value={newPatPhone} onChange={e => setNewPatPhone(e.target.value)} placeholder="e.g. 9876543210" />
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+                                <div className="form-group">
+                                    <label>Referral Source</label>
+                                    <select className="search-input" style={{ width: '100%', minWidth: 0 }} value={newPatReferral} onChange={e => setNewPatReferral(e.target.value)}>
+                                        {REFERRAL_SOURCES.map(r => <option key={r} value={r}>{r}</option>)}
+                                    </select>
+                                </div>
+                                <div className="form-group">
+                                    <label>Assigned Clinician</label>
+                                    <select className="search-input" style={{ width: '100%', minWidth: 0 }} value={newPatClinician} onChange={e => setNewPatClinician(e.target.value)}>
+                                        {clinicians.map(c => <option key={c} value={c}>{c}</option>)}
+                                    </select>
+                                </div>
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
                                 <div className="form-group">
                                     <label>Start Date</label>
-                                    <input type="date" className="search-input" style={{ width: '100%' }} value={newPatStart} onChange={e => setNewPatStart(e.target.value)} required />
+                                    <input type="date" className="search-input" style={{ width: '100%', minWidth: 0 }} value={newPatStart} onChange={e => setNewPatStart(e.target.value)} required />
                                 </div>
                                 <div className="form-group">
                                     <label>Planned Sessions</label>
-                                    <input type="number" className="search-input" style={{ width: '100%' }} value={newPatPlanned} onChange={e => setNewPatPlanned(e.target.value)} min="1" required />
+                                    <input type="number" className="search-input" style={{ width: '100%', minWidth: 0 }} value={newPatPlanned} onChange={e => setNewPatPlanned(e.target.value)} min="1" required />
                                 </div>
                             </div>
                             <button type="submit" className="btn-action btn-action-primary" style={{ width: '100%', justifyContent: 'center' }}>Register Patient Profile</button>
@@ -848,8 +926,8 @@ export default function BillingTracker() {
             {/* Modal: Record Session / Payment */}
             {isAddSessionOpen && (
                 <div className="modal active">
-                    <div className="modal-content" style={{ maxWidth: '500px' }}>
-                        <button className="close-modal" onClick={() => setIsAddSessionOpen(false)}>&times;</button>
+                    <div className="modal-content" style={{ maxWidth: '520px' }}>
+                        <button type="button" className="close-modal" onClick={() => setIsAddSessionOpen(false)}>&times;</button>
                         <h3 className="modal-title">Record Session Log</h3>
                         <form onSubmit={handleSaveNewSession}>
                             <div className="form-group">
@@ -861,57 +939,68 @@ export default function BillingTracker() {
                                     ))}
                                 </select>
                             </div>
-                            <div className="form-group">
-                                <label>Session Date</label>
-                                <input type="date" className="search-input" style={{ width: '100%' }} value={selDate} onChange={e => setSelDate(e.target.value)} required />
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
+                                <div className="form-group">
+                                    <label>Session Date</label>
+                                    <input type="date" className="search-input" style={{ width: '100%', minWidth: 0 }} value={selDate} onChange={e => setSelDate(e.target.value)} required />
+                                </div>
+                                <div className="form-group">
+                                    <label>Clinician</label>
+                                    <select className="search-input" style={{ width: '100%', minWidth: 0 }} value={selClinician} onChange={e => setSelClinician(e.target.value)}>
+                                        {clinicians.map(c => <option key={c} value={c}>{c}</option>)}
+                                    </select>
+                                </div>
                             </div>
                             <div className="form-group">
                                 <label>Therapy Session Type</label>
-                                <select className="search-input" style={{ width: '100%', padding: '10px' }} value={selTherapy} onChange={e => setSelTherapy(e.target.value)} required>
+                                <select className="search-input" style={{ width: '100%', padding: '10px' }} value={selTherapy} onChange={e => handleTherapyChange(e.target.value)} required>
                                     <option value="">-- Select Therapy Type --</option>
-                                    {therapyTypes.map(t => (
-                                        <option key={t} value={t}>{t}</option>
-                                    ))}
+                                    {therapyTypes.map(t => <option key={t} value={t}>{t}</option>)}
                                     <option value="ADD_CUSTOM_TYPE">+ Add Custom Type...</option>
                                 </select>
                             </div>
-
                             {selTherapy === 'ADD_CUSTOM_TYPE' && (
-                                <div style={{ border: '1px solid var(--gray-light)', padding: '12px', borderRadius: '8px', marginBottom: '15px', backgroundColor: '#fafbfc' }}>
+                                <div style={{ border: '1px solid var(--gray-light)', padding: '12px', borderRadius: '8px', marginBottom: '14px', backgroundColor: '#fafbfc' }}>
                                     <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gray)', display: 'block', marginBottom: '4px' }}>Enter Custom Therapy Name *</label>
                                     <input type="text" className="search-input" style={{ width: '100%' }} value={customTherapy} onChange={e => setCustomTherapy(e.target.value)} placeholder="e.g. Neurological Rehabilitation" required />
                                 </div>
                             )}
-
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '15px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
                                 <div className="form-group">
                                     <label>Sessions Completed</label>
-                                    <input type="number" className="search-input" style={{ width: '100%' }} value={selCount} onChange={e => setSelCount(e.target.value)} min="1" required />
+                                    <input type="number" className="search-input" style={{ width: '100%', minWidth: 0 }} value={selCount} onChange={e => setSelCount(e.target.value)} min="1" required />
                                 </div>
                                 <div className="form-group">
-                                    <label>Total Fee (INR)</label>
-                                    <input type="number" className="search-input" style={{ width: '100%' }} value={selFee} onChange={e => setSelFee(e.target.value)} placeholder="e.g. 1500" required />
+                                    <label>Total Fee for Row (INR)</label>
+                                    <input type="number" className="search-input" style={{ width: '100%', minWidth: 0 }} value={selFee} onChange={e => setSelFee(e.target.value)} placeholder="e.g. 1500" required />
                                 </div>
                             </div>
-
-                            <div className="form-group" style={{ marginBottom: '20px' }}>
-                                <label>Payment Status</label>
-                                <select className="search-input" style={{ width: '100%', padding: '10px' }} value={selStatus} onChange={e => setSelStatus(e.target.value)} required>
-                                    <option value="Paid">Paid</option>
-                                    <option value="Pending">Pending</option>
-                                </select>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+                                <div className="form-group">
+                                    <label>Payment Status</label>
+                                    <select className="search-input" style={{ width: '100%', minWidth: 0 }} value={selStatus} onChange={e => setSelStatus(e.target.value)} required>
+                                        <option value="Paid">Paid</option>
+                                        <option value="Pending">Pending</option>
+                                    </select>
+                                </div>
+                                <div className="form-group">
+                                    <label>Payment Mode</label>
+                                    <select className="search-input" style={{ width: '100%', minWidth: 0 }} value={selPaymentMode} onChange={e => setSelPaymentMode(e.target.value)}>
+                                        {PAYMENT_MODES.map(m => <option key={m} value={m}>{m}</option>)}
+                                    </select>
+                                </div>
                             </div>
-                            <button type="submit" className="btn-action btn-action-primary" style={{ width: '100%', justifyContent: 'center' }}>Log Session Invoice</button>
+                            <button type="submit" className="btn-action btn-action-primary" style={{ width: '100%', justifyContent: 'center' }}>Log Session</button>
                         </form>
                     </div>
                 </div>
             )}
 
-            {/* Modal: Edit Patient Details */}
+            {/* Modal: Edit Patient */}
             {isEditPatientOpen && (
                 <div className="modal active">
                     <div className="modal-content" style={{ maxWidth: '500px' }}>
-                        <button className="close-modal" onClick={() => setIsEditPatientOpen(false)}>&times;</button>
+                        <button type="button" className="close-modal" onClick={() => setIsEditPatientOpen(false)}>&times;</button>
                         <h3 className="modal-title">Edit Patient Details</h3>
                         <form onSubmit={handleSaveEditPatient}>
                             <div className="form-group">
@@ -922,14 +1011,14 @@ export default function BillingTracker() {
                                 <label>Phone Number (Optional)</label>
                                 <input type="tel" className="search-input" style={{ width: '100%' }} value={editPatPhone} onChange={e => setEditPatPhone(e.target.value)} />
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
                                 <div className="form-group">
                                     <label>Start Date</label>
-                                    <input type="date" className="search-input" style={{ width: '100%' }} value={editPatStart} onChange={e => setEditPatStart(e.target.value)} required />
+                                    <input type="date" className="search-input" style={{ width: '100%', minWidth: 0 }} value={editPatStart} onChange={e => setEditPatStart(e.target.value)} required />
                                 </div>
                                 <div className="form-group">
                                     <label>Planned Sessions</label>
-                                    <input type="number" className="search-input" style={{ width: '100%' }} value={editPatPlanned} onChange={e => setEditPatPlanned(e.target.value)} min="1" required />
+                                    <input type="number" className="search-input" style={{ width: '100%', minWidth: 0 }} value={editPatPlanned} onChange={e => setEditPatPlanned(e.target.value)} min="1" required />
                                 </div>
                             </div>
                             <button type="submit" className="btn-action btn-action-primary" style={{ width: '100%', justifyContent: 'center' }}>Save Patient Details</button>
@@ -942,41 +1031,55 @@ export default function BillingTracker() {
             {isEditSessionOpen && (
                 <div className="modal active">
                     <div className="modal-content" style={{ maxWidth: '500px' }}>
-                        <button className="close-modal" onClick={() => setIsEditSessionOpen(false)}>&times;</button>
+                        <button type="button" className="close-modal" onClick={() => setIsEditSessionOpen(false)}>&times;</button>
                         <h3 className="modal-title">Edit Session Log</h3>
                         <form onSubmit={handleSaveEditSession}>
                             <div className="form-group">
                                 <label>Patient Name</label>
                                 <input type="text" className="search-input" style={{ width: '100%', background: '#f1f5f9' }} value={editSessionName} readOnly />
                             </div>
-                            <div className="form-group">
-                                <label>Session Date</label>
-                                <input type="date" className="search-input" style={{ width: '100%' }} value={editSessionDate} onChange={e => setEditSessionDate(e.target.value)} required />
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
+                                <div className="form-group">
+                                    <label>Session Date</label>
+                                    <input type="date" className="search-input" style={{ width: '100%', minWidth: 0 }} value={editSessionDate} onChange={e => setEditSessionDate(e.target.value)} required />
+                                </div>
+                                <div className="form-group">
+                                    <label>Clinician</label>
+                                    <select className="search-input" style={{ width: '100%', minWidth: 0 }} value={editSessionClinician} onChange={e => setEditSessionClinician(e.target.value)}>
+                                        {clinicians.map(c => <option key={c} value={c}>{c}</option>)}
+                                    </select>
+                                </div>
                             </div>
                             <div className="form-group">
                                 <label>Therapy Session Type</label>
                                 <select className="search-input" style={{ width: '100%', padding: '10px' }} value={editSessionType} onChange={e => setEditSessionType(e.target.value)} required>
-                                    {therapyTypes.map(t => (
-                                        <option key={t} value={t}>{t}</option>
-                                    ))}
+                                    {therapyTypes.map(t => <option key={t} value={t}>{t}</option>)}
                                 </select>
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '15px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
                                 <div className="form-group">
                                     <label>Sessions Completed</label>
-                                    <input type="number" className="search-input" style={{ width: '100%' }} value={editSessionCount} onChange={e => setEditSessionCount(e.target.value)} min="1" required />
+                                    <input type="number" className="search-input" style={{ width: '100%', minWidth: 0 }} value={editSessionCount} onChange={e => setEditSessionCount(e.target.value)} min="1" required />
                                 </div>
                                 <div className="form-group">
-                                    <label>Fee (INR)</label>
-                                    <input type="number" className="search-input" style={{ width: '100%' }} value={editSessionFee} onChange={e => setEditSessionFee(e.target.value)} required />
+                                    <label>Total Fee (INR)</label>
+                                    <input type="number" className="search-input" style={{ width: '100%', minWidth: 0 }} value={editSessionFee} onChange={e => setEditSessionFee(e.target.value)} required />
                                 </div>
                             </div>
-                            <div className="form-group" style={{ marginBottom: '20px' }}>
-                                <label>Payment Status</label>
-                                <select className="search-input" style={{ width: '100%', padding: '10px' }} value={editSessionStatus} onChange={e => setEditSessionStatus(e.target.value)} required>
-                                    <option value="Paid">Paid</option>
-                                    <option value="Pending">Pending</option>
-                                </select>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+                                <div className="form-group">
+                                    <label>Payment Status</label>
+                                    <select className="search-input" style={{ width: '100%', minWidth: 0 }} value={editSessionStatus} onChange={e => setEditSessionStatus(e.target.value)} required>
+                                        <option value="Paid">Paid</option>
+                                        <option value="Pending">Pending</option>
+                                    </select>
+                                </div>
+                                <div className="form-group">
+                                    <label>Payment Mode</label>
+                                    <select className="search-input" style={{ width: '100%', minWidth: 0 }} value={editSessionPaymentMode} onChange={e => setEditSessionPaymentMode(e.target.value)}>
+                                        {PAYMENT_MODES.map(m => <option key={m} value={m}>{m}</option>)}
+                                    </select>
+                                </div>
                             </div>
                             <button type="submit" className="btn-action btn-action-primary" style={{ width: '100%', justifyContent: 'center' }}>Save Session Updates</button>
                         </form>
@@ -984,24 +1087,34 @@ export default function BillingTracker() {
                 </div>
             )}
 
-            {/* Modal: Receipt Invoice / Printing */}
+            {/* Modal: Receipt / GST Tax Invoice */}
             {isReceiptOpen && receiptPatientName && (
                 <div className="modal active" id="receipt-modal-root">
-                    <div className="modal-content" style={{ maxWidth: '700px', padding: '24px' }}>
-                        <button className="close-modal" onClick={() => setIsReceiptOpen(false)}>&times;</button>
+                    <div className="modal-content" style={{ maxWidth: '720px', padding: '24px' }}>
+                        <button type="button" className="close-modal" onClick={() => setIsReceiptOpen(false)}>&times;</button>
 
                         {/* Manual Bill & GST Controls (Hidden when printing) */}
                         <div className="no-print invoice-controls-bar">
-                            <div className="invoice-ctrl-field" style={{ flex: '1.3', minWidth: '160px' }}>
-                                <label>Bill / Invoice Number (Manual)</label>
+                            <div className="invoice-ctrl-field" style={{ flex: '1.3', minWidth: '150px' }}>
+                                <label>Bill / Invoice Number</label>
                                 <input
                                     type="text"
                                     className="search-input"
                                     style={{ width: '100%', minWidth: 0, padding: '7px 10px', fontSize: '13px' }}
                                     value={receiptBillNo}
                                     onChange={e => setReceiptBillNo(e.target.value)}
-                                    placeholder="e.g. PY-2026-001"
                                 />
+                            </div>
+                            <div className="invoice-ctrl-field" style={{ width: '115px' }}>
+                                <label>Payment Mode</label>
+                                <select
+                                    className="search-input"
+                                    style={{ width: '100%', minWidth: 0, padding: '7px 8px', fontSize: '13px' }}
+                                    value={receiptPaymentMode}
+                                    onChange={e => setReceiptPaymentMode(e.target.value)}
+                                >
+                                    {PAYMENT_MODES.map(m => <option key={m} value={m}>{m}</option>)}
+                                </select>
                             </div>
                             <div className="invoice-ctrl-field" style={{ justifyContent: 'center' }}>
                                 <label>CGST / SGST</label>
@@ -1017,38 +1130,17 @@ export default function BillingTracker() {
                             </div>
                             {receiptIncludeGst && (
                                 <>
-                                    <div className="invoice-ctrl-field" style={{ width: '78px' }}>
+                                    <div className="invoice-ctrl-field" style={{ width: '74px' }}>
                                         <label>CGST (%)</label>
-                                        <input
-                                            type="number"
-                                            step="0.5"
-                                            min="0"
-                                            className="search-input"
-                                            style={{ width: '100%', minWidth: 0, padding: '7px 8px', fontSize: '13px' }}
-                                            value={receiptCgstRate}
-                                            onChange={e => setReceiptCgstRate(e.target.value)}
-                                        />
+                                        <input type="number" step="0.5" min="0" className="search-input" style={{ width: '100%', minWidth: 0, padding: '7px 8px', fontSize: '13px' }} value={receiptCgstRate} onChange={e => setReceiptCgstRate(e.target.value)} />
                                     </div>
-                                    <div className="invoice-ctrl-field" style={{ width: '78px' }}>
+                                    <div className="invoice-ctrl-field" style={{ width: '74px' }}>
                                         <label>SGST (%)</label>
-                                        <input
-                                            type="number"
-                                            step="0.5"
-                                            min="0"
-                                            className="search-input"
-                                            style={{ width: '100%', minWidth: 0, padding: '7px 8px', fontSize: '13px' }}
-                                            value={receiptSgstRate}
-                                            onChange={e => setReceiptSgstRate(e.target.value)}
-                                        />
+                                        <input type="number" step="0.5" min="0" className="search-input" style={{ width: '100%', minWidth: 0, padding: '7px 8px', fontSize: '13px' }} value={receiptSgstRate} onChange={e => setReceiptSgstRate(e.target.value)} />
                                     </div>
-                                    <div className="invoice-ctrl-field" style={{ flex: '1.1', minWidth: '145px' }}>
-                                        <label>GST Calculation</label>
-                                        <select
-                                            className="search-input"
-                                            style={{ width: '100%', minWidth: 0, padding: '7px 8px', fontSize: '13px' }}
-                                            value={receiptGstMode}
-                                            onChange={e => setReceiptGstMode(e.target.value)}
-                                        >
+                                    <div className="invoice-ctrl-field" style={{ flex: '1.1', minWidth: '140px' }}>
+                                        <label>GST Mode</label>
+                                        <select className="search-input" style={{ width: '100%', minWidth: 0, padding: '7px 8px', fontSize: '13px' }} value={receiptGstMode} onChange={e => setReceiptGstMode(e.target.value)}>
                                             <option value="exclusive">Add GST on Fee</option>
                                             <option value="inclusive">GST Included in Fee</option>
                                         </select>
@@ -1061,11 +1153,7 @@ export default function BillingTracker() {
                             <div className="invoice-header">
                                 <div style={{ maxWidth: '62%' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-                                        <img
-                                            src="/dashboard/images/logo_icon.png"
-                                            alt="Physiyoga Logo"
-                                            style={{ height: '46px', width: 'auto', objectFit: 'contain' }}
-                                        />
+                                        <img src="/dashboard/images/logo_icon.png" alt="Physiyoga Logo" style={{ height: '46px', width: 'auto', objectFit: 'contain' }} />
                                         <div>
                                             <div className="invoice-logo" style={{ lineHeight: 1.1 }}>Physi<span>yoga</span></div>
                                             <p style={{ fontSize: '10px', color: 'var(--gray)', marginTop: '2px', fontWeight: 600 }}>
@@ -1074,10 +1162,8 @@ export default function BillingTracker() {
                                         </div>
                                     </div>
                                     <p style={{ fontSize: '11px', color: '#475569', lineHeight: 1.45, marginTop: '4px' }}>
-                                        No 9, First Floor, Bharath Housing Society,<br />
-                                        60 Feet Road, Thurahalli Rd, Near Gubbalala Lake,<br />
-                                        Bengaluru, Karnataka 560061<br />
-                                        Ph: +91 9606044310 | dr.swetha@physiyoga.in
+                                        {clinicSettings.clinic_address}<br />
+                                        Ph: {clinicSettings.clinic_phone} | {clinicSettings.clinic_email}
                                     </p>
                                 </div>
                                 <div className="invoice-meta">
@@ -1087,13 +1173,14 @@ export default function BillingTracker() {
                                     {receiptIncludeGst && (
                                         <>
                                             <span style={{ display: 'inline-block', marginTop: '4px', fontWeight: 700, color: 'var(--secondary)', background: '#fff7ed', border: '1px solid #fed7aa', padding: '2px 7px', borderRadius: '4px', fontSize: '11px' }}>
-                                                GSTIN: 29PXXPS1750Q1ZS
+                                                GSTIN: {clinicSettings.gstin}
                                             </span><br />
                                         </>
                                     )}
                                     <div style={{ marginTop: '6px' }}>
-                                        Date: {new Date().toLocaleDateString('en-IN')}<br />
-                                        Clinician: Dr. Swetha R. M. (PT)
+                                        Date: {receiptInvoiceDate ? new Date(receiptInvoiceDate).toLocaleDateString('en-IN') : new Date().toLocaleDateString('en-IN')}<br />
+                                        Clinician: {receiptPatient?.assigned_clinician || 'Dr. Swetha R. M. (PT)'}<br />
+                                        Mode: {receiptPaymentMode}
                                     </div>
                                 </div>
                             </div>
@@ -1125,24 +1212,16 @@ export default function BillingTracker() {
                                     </thead>
                                     <tbody>
                                         {receiptSessions.length === 0 ? (
-                                            <tr>
-                                                <td colSpan="5" style={{ textAlign: 'center', color: 'var(--gray)', padding: '15px' }}>
-                                                    No logged sessions found.
-                                                </td>
+                                            <tr><td colSpan="5" style={{ textAlign: 'center', color: 'var(--gray)', padding: '15px' }}>No logged sessions found.</td></tr>
+                                        ) : receiptSessions.map((r, idx) => (
+                                            <tr key={r.id || idx}>
+                                                <td>{r.date}</td>
+                                                <td style={{ fontWeight: 600 }}>{r.type}</td>
+                                                <td style={{ textAlign: 'center' }}>{r.sessions}</td>
+                                                <td style={{ fontWeight: 600 }}>₹{formatINR(r.fee)}</td>
+                                                <td style={{ fontWeight: 700, color: r.status === 'Paid' ? '#15803d' : '#b45309' }}>{r.status}</td>
                                             </tr>
-                                        ) : (
-                                            receiptSessions.map(r => (
-                                                <tr key={r.id}>
-                                                    <td>{r.date}</td>
-                                                    <td style={{ fontWeight: 600 }}>{r.type}</td>
-                                                    <td style={{ textAlign: 'center' }}>{r.sessions}</td>
-                                                    <td style={{ fontWeight: 600 }}>₹{formatINR(r.fee)}</td>
-                                                    <td style={{ fontWeight: 700, color: r.status === 'Paid' ? '#15803d' : '#b45309' }}>
-                                                        {r.status}
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        )}
+                                        ))}
                                     </tbody>
                                 </table>
                             </div>
@@ -1194,14 +1273,19 @@ export default function BillingTracker() {
                             <div className="invoice-footer">
                                 <p>Thank you for choosing Physiyoga Clinic to partner in your health and mobility journey.</p>
                                 <p style={{ fontSize: '9.5px', color: 'var(--gray)', marginTop: '4px' }}>
-                                    www.physiyoga.in | dr.swetha@physiyoga.in{receiptIncludeGst ? ' | GSTIN: 29PXXPS1750Q1ZS' : ''}
+                                    www.physiyoga.in | {clinicSettings.clinic_email}{receiptIncludeGst ? ` | GSTIN: ${clinicSettings.gstin}` : ''}
                                 </p>
                             </div>
                         </div>
 
-                        <div className="no-print" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
-                            <button className="btn-action btn-action-outline" onClick={() => setIsReceiptOpen(false)}>Close Window</button>
-                            <button className="btn-action btn-action-primary" onClick={() => window.print()}>🖨 Print Invoice / Save PDF</button>
+                        <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginTop: '20px', flexWrap: 'wrap' }}>
+                            <button type="button" className="btn-action btn-action-teal" onClick={handleSaveInvoiceToLedger} disabled={savingInvoice}>
+                                {savingInvoice ? 'Saving...' : receiptSavedFlag ? '✅ Update in GST Ledger' : '💾 Save to GST Ledger'}
+                            </button>
+                            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                                <button type="button" className="btn-action btn-action-outline" onClick={() => setIsReceiptOpen(false)}>Close</button>
+                                <button type="button" className="btn-action btn-action-primary" onClick={() => window.print()}>🖨 Print Invoice / Save PDF</button>
+                            </div>
                         </div>
                     </div>
                 </div>

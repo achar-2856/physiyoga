@@ -1602,4 +1602,221 @@ function initOfflineObserver() {
     checkConnection();
 }
 
+// --- Verified Google Maps Reviews Carousel ---
+function initGoogleReviewsCarousel() {
+    const track = document.getElementById('greviews-track');
+    const dotsContainer = document.getElementById('greviews-dots');
+    const prevBtn = document.getElementById('greviews-prev');
+    const nextBtn = document.getElementById('greviews-next');
+    const wrap = document.getElementById('greviews-carousel-wrap');
+    if (!track || !dotsContainer) return;
+
+    const GOOGLE_MAPS_URL = 'https://maps.app.goo.gl/v1qCJ7T96vE6aKoh6';
+    const GOOGLE_G_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" aria-label="Google"><path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/><path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>`;
+
+    const reviews = [
+        {
+            name: 'Gagan IK',
+            badge: '10 reviews • Google',
+            date: '2 months ago',
+            tag: 'Rotator Cuff Rehab',
+            color: '#0f766e',
+            text: 'Had a great experience getting treatment for my rotator cuff issue. Very professional and friendly. Made me understand my problem clearly and guided me through what I should do about it. Definitely recommend the clinic.'
+        },
+        {
+            name: 'SUPREETH.R',
+            badge: 'Local Guide • 21 reviews',
+            date: '4 months ago',
+            tag: 'Sports & Ortho Care',
+            color: '#1d4ed8',
+            text: 'Dr. Swetha is extremely professional, knowledgeable, and compassionate in her approach. I would highly recommend her as one of the best physiotherapists I’ve consulted in recent times. Excellent care and guidance throughout the treatment!'
+        },
+        {
+            name: 'Satyavathy S V',
+            badge: 'Verified Google Review',
+            date: '2 months ago',
+            tag: 'Shoulder Tear Recovery',
+            color: '#c2410c',
+            text: 'Dr. Swetha is an amazing physiotherapist and Physiyoga is a great place with the best equipment. Swetha helped me with my shoulder pain (I had a muscle tear and doctors had recommended surgery). She helped me regain strength in my shoulder…'
+        },
+        {
+            name: 'Harshitha M j',
+            badge: '3 reviews • Google',
+            date: '3 months ago',
+            tag: 'Therapeutic Yoga',
+            color: '#15803d',
+            text: 'The yoga classes provided by this Physiotherapy are top-notch. The instructor pays individual attention to everyone, making sure our postures are correct and safe. The atmosphere is serene and perfect for meditation. It is a brilliant initiative and adds massive value.'
+        },
+        {
+            name: 'Nandhini MP',
+            badge: '4 reviews • Google',
+            date: '5 months ago',
+            tag: 'Post-Op Knee Rehab',
+            color: '#7c3aed',
+            text: 'She gave physiotherapy to my sister, who underwent Total Knee Replacement surgery. The way she counselled my sister and rendered the service was excellent and heart touching. The confidence which she gave made my sister recover faster.'
+        },
+        {
+            name: 'Akshaya CR',
+            badge: '4 reviews • Google',
+            date: '2 months ago',
+            tag: 'Tailored Protocols',
+            color: '#b45309',
+            text: 'The physio set up is great! Swetha ma’am is very confident, skillful and knowledgeable. Each of the exercise prescription protocol is tailored for the individual. Kudos!'
+        },
+        {
+            name: 'Niroop Srivaths',
+            badge: 'Local Guide • 10 reviews',
+            date: '2 months ago',
+            tag: 'Cervical Spine & C7',
+            color: '#0369a1',
+            text: 'I was diagnosed with a cervical spine issue and C7 weakness caused by nerve irritation, which was affecting me with significant pain and weakness. Dr. Swetha helped me gradually recover from the pain and regain strength.'
+        },
+        {
+            name: 'PRUTHVI',
+            badge: '2 reviews • Google',
+            date: '2 months ago',
+            tag: 'Guided Rehabilitation',
+            color: '#be185d',
+            text: 'I really enjoyed my physiotherapy sessions. Dr. Swetha was friendly, patient, and made me feel comfortable throughout. She explained everything in a simple way and guided me through each exercise.'
+        },
+        {
+            name: 'RATAN VISHWANATH',
+            badge: '3 reviews • Google',
+            date: '3 months ago',
+            tag: 'Sports Injury Rehab',
+            color: '#334155',
+            text: 'Dr. Swetha has been helping me get a faster and safer recovery each and every time I have had a sports injury. I feel she is very knowledgeable. She thoroughly understands the problem and is precise with her diagnosis.'
+        },
+        {
+            name: 'Smitha Jagadish',
+            badge: '11 reviews • Google',
+            date: '4 months ago',
+            tag: 'Tennis Elbow Relief',
+            color: '#0f766e',
+            text: 'Dr. Swetha not only helped me manage my tennis elbow pain effectively but also guided me through each step with encouragement and clear explanations.'
+        }
+    ];
+
+    function getInitials(name) {
+        const parts = name.trim().split(/[\s.]+/).filter(Boolean);
+        return parts.length >= 2
+            ? (parts[0][0] + parts[1][0]).toUpperCase()
+            : name.slice(0, 2).toUpperCase();
+    }
+
+    track.innerHTML = reviews.map(r => `
+        <div class="greview-slide">
+            <article class="greview-card">
+                <div>
+                    <div class="greview-card-top">
+                        <div class="greview-author-wrap">
+                            <div class="greview-avatar" style="background: ${r.color};">${getInitials(r.name)}</div>
+                            <div style="min-width: 0;">
+                                <div class="greview-name">${r.name}</div>
+                                <div class="greview-sub">${r.badge}</div>
+                            </div>
+                        </div>
+                        ${GOOGLE_G_SVG}
+                    </div>
+                    <div class="greview-rating-bar">
+                        <span class="greview-card-stars" aria-label="5 stars">★★★★★</span>
+                        <span class="greview-tag">${r.tag}</span>
+                    </div>
+                    <p class="greview-text">“${r.text}”</p>
+                </div>
+                <div class="greview-card-footer">
+                    <span>${r.date}</span>
+                    <a href="${GOOGLE_MAPS_URL}" target="_blank" rel="noopener noreferrer">View on Google ↗</a>
+                </div>
+            </article>
+        </div>
+    `).join('');
+
+    let currentIndex = 0;
+    let autoTimer = null;
+
+    function getVisibleCount() {
+        if (window.innerWidth <= 680) return 1;
+        if (window.innerWidth <= 1024) return 2;
+        return 3;
+    }
+
+    function getMaxIndex() {
+        return Math.max(0, reviews.length - getVisibleCount());
+    }
+
+    function renderDots() {
+        const totalPositions = getMaxIndex() + 1;
+        dotsContainer.innerHTML = '';
+        for (let i = 0; i < totalPositions; i++) {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = `greviews-dot${i === currentIndex ? ' active' : ''}`;
+            dot.setAttribute('aria-label', `Go to review slide ${i + 1}`);
+            dot.addEventListener('click', () => {
+                goTo(i);
+                restartAuto();
+            });
+            dotsContainer.appendChild(dot);
+        }
+    }
+
+    function updatePosition() {
+        const visible = getVisibleCount();
+        const maxIdx = getMaxIndex();
+        if (currentIndex > maxIdx) currentIndex = maxIdx;
+        const pct = (currentIndex * 100) / visible;
+        track.style.transform = `translateX(-${pct}%)`;
+        const dots = dotsContainer.querySelectorAll('.greviews-dot');
+        dots.forEach((d, idx) => d.classList.toggle('active', idx === currentIndex));
+    }
+
+    function goTo(idx) {
+        const maxIdx = getMaxIndex();
+        if (idx < 0) currentIndex = maxIdx;
+        else if (idx > maxIdx) currentIndex = 0;
+        else currentIndex = idx;
+        updatePosition();
+    }
+
+    function restartAuto() {
+        clearInterval(autoTimer);
+        autoTimer = setInterval(() => goTo(currentIndex + 1), 5000);
+    }
+
+    if (prevBtn) prevBtn.addEventListener('click', () => { goTo(currentIndex - 1); restartAuto(); });
+    if (nextBtn) nextBtn.addEventListener('click', () => { goTo(currentIndex + 1); restartAuto(); });
+
+    if (wrap) {
+        wrap.addEventListener('mouseenter', () => clearInterval(autoTimer));
+        wrap.addEventListener('mouseleave', restartAuto);
+
+        // Mobile touch swipe support
+        let startX = 0;
+        wrap.addEventListener('touchstart', (e) => {
+            startX = e.touches[0].clientX;
+            clearInterval(autoTimer);
+        }, { passive: true });
+        wrap.addEventListener('touchend', (e) => {
+            const diff = startX - e.changedTouches[0].clientX;
+            if (Math.abs(diff) > 45) {
+                goTo(diff > 0 ? currentIndex + 1 : currentIndex - 1);
+            }
+            restartAuto();
+        }, { passive: true });
+    }
+
+    window.addEventListener('resize', () => {
+        renderDots();
+        updatePosition();
+    });
+
+    renderDots();
+    updatePosition();
+    restartAuto();
+}
+
+document.addEventListener('DOMContentLoaded', initGoogleReviewsCarousel);
+
+
 

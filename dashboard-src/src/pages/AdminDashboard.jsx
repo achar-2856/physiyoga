@@ -4,6 +4,7 @@ import AnalyticsDashboard from '../components/AnalyticsDashboard';
 import LeadsPipeline from '../components/LeadsPipeline';
 import SchedulerAndNotes from '../components/SchedulerAndNotes';
 import ClinicalExplorer from '../components/ClinicalExplorer';
+import BlogManager from '../components/BlogManager';
 import ConsentRegistry from '../components/ConsentRegistry';
 import BillingTracker from '../components/BillingTracker';
 import Settings from '../components/Settings';
@@ -90,6 +91,9 @@ export default function AdminDashboard() {
                     <li className={`menu-item ${activeTab === 'explorer' ? 'active' : ''}`} onClick={() => handleSelectTab('explorer')}>
                         <span>📁</span> Clinical Explorer
                     </li>
+                    <li className={`menu-item ${activeTab === 'blogs' ? 'active' : ''}`} onClick={() => handleSelectTab('blogs')}>
+                        <span>✍️</span> Blog Manager
+                    </li>
                     <li className={`menu-item ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => handleSelectTab('settings')}>
                         <span>⚙</span> Clinic Settings
                     </li>
@@ -122,6 +126,7 @@ export default function AdminDashboard() {
                     />
                 )}
                 {activeTab === 'explorer' && <ClinicalExplorer />}
+                {activeTab === 'blogs' && <BlogManager />}
                 {activeTab === 'consent' && (
                     <ConsentRegistry
                         key={`consent-${refreshTick}`}

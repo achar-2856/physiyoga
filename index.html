@@ -195,35 +195,56 @@
         </div>
     </div>
 
-    <!-- Testimonials Preview -->
-    <div id="hidden-testimonials" style="display: none;">
+    <!-- Google Maps Reviews Carousel -->
+    <section class="section greviews-section" id="google-reviews">
+        <div class="container">
+            <div class="greviews-header animate-on-scroll">
+                <div class="greviews-title-col">
+                    <div class="greviews-badge">
+                        <svg class="google-g-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+                            <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+                            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                        </svg>
+                        <span>Verified Google Reviews</span>
+                    </div>
+                    <h2 class="anim-words" style="margin-bottom: 0.4rem;">What Our Patients Say</h2>
+                    <p style="color: var(--gray); font-size: 1rem;">Real recovery stories from patients treated by Dr. Swetha R.M (PT) at Physiyoga.</p>
+                </div>
 
-        <section class="section" style="background: var(--light);">
-            <div class="container">
-                <div class="text-center mb-8 animate-on-scroll">
-                    <h2>Happy Patients</h2>
-                    <p>Don't just take our word for it</p>
-                </div>
-                <div class="services-grid">
-                    <div class="testimonial-card animate-on-scroll">
-                        <div class="stars">★★★★★</div>
-                        <p>"Dr. Swetha's approach is revolutionary. The yoga exercises helped my back pain more than
-                            anything else I've tried."</p>
-                        <p style="font-weight: 700; margin-top: 1rem;">- Dr. Swetha R.M (PT)</p>
+                <div class="greviews-summary-card">
+                    <div class="greviews-score-row">
+                        <span class="greviews-score">5.0</span>
+                        <div>
+                            <div class="greviews-stars" aria-label="5 out of 5 stars">★★★★★</div>
+                            <div class="greviews-meta">Rated Excellent on Google Maps</div>
+                        </div>
                     </div>
-                    <div class="testimonial-card animate-on-scroll">
-                        <div class="stars">★★★★★</div>
-                        <p>"Professional, kind, and incredibly knowledgeable. Physiyoga is the best clinic in town."</p>
-                        <p style="font-weight: 700; margin-top: 1rem;">- Anita S.</p>
+                    <div class="greviews-cta-row">
+                        <a href="https://maps.app.goo.gl/v1qCJ7T96vE6aKoh6" target="_blank" rel="noopener noreferrer" class="btn btn-primary greviews-cta-btn">
+                            Read All Reviews ↗
+                        </a>
+                        <a href="https://maps.app.goo.gl/v1qCJ7T96vE6aKoh6" target="_blank" rel="noopener noreferrer" class="greviews-write-link">
+                            Write a Review
+                        </a>
                     </div>
-                </div>
-                <div class="text-center" style="margin-top: 2rem;">
-                    <a href="testimonials.html" class="btn btn-secondary">Read More Stories</a>
                 </div>
             </div>
-        </section>
 
-    </div>
+            <div class="greviews-carousel-wrap" id="greviews-carousel-wrap">
+                <button type="button" class="greviews-nav-btn greviews-prev" id="greviews-prev" aria-label="Previous reviews">‹</button>
+                <div class="greviews-viewport" id="greviews-viewport">
+                    <div class="greviews-track" id="greviews-track">
+                        <!-- Real Google Reviews injected via script.js -->
+                    </div>
+                </div>
+                <button type="button" class="greviews-nav-btn greviews-next" id="greviews-next" aria-label="Next reviews">›</button>
+            </div>
+
+            <div class="greviews-dots" id="greviews-dots" role="tablist" aria-label="Review slides"></div>
+        </div>
+    </section>
     <!-- Footer -->
     <footer class="footer">
         <div class="container">

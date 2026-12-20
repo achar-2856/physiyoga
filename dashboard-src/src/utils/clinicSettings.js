@@ -11,7 +11,7 @@ export const DEFAULT_CLINIC_SETTINGS = {
     default_sgst: 9,
     invoice_prefix: 'PY',
     next_invoice_seq: 1,
-    google_review_url: 'https://g.page/r/physiyoga/review',
+    google_review_url: 'https://maps.app.goo.gl/v1qCJ7T96vE6aKoh6',
     clinicians: ['Dr. Swetha R. M. (PT)'],
     rate_card: [
         { therapy: 'Musculoskeletal Physiotherapy', fee: 1000 },
